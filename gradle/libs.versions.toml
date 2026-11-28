@@ -1,6 +1,6 @@
 [versions]
 aboutLibraries = "14.0.0-b02" # Use the latest version
-agp = "8.13.2"
+agp = "9.3.3"
 browser = "1.10.0"
 coilCompose = "3.3.0"
 coilNetworkKtor3 = "3.3.0"
@@ -111,6 +111,5 @@ xmlutil-serialization = { module = "io.github.pdvrieze.xmlutil:serialization", v
 [plugins]
 aboutLibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutLibraries" }
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 jetbrains-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinSerialization" }
