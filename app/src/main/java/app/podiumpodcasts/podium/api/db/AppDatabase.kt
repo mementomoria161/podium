@@ -40,7 +40,7 @@ import app.podiumpodcasts.podium.api.db.model.statistics.UpdatePodcastRunModel
         UpdatePodcastRunModel::class,
 
         SyncActionModel::class
-    ], version = 15
+    ], version = 16
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun podcasts(): PodcastDao
@@ -254,6 +254,80 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
+// Custom lists and unsubscribed podcasts no longer exist in the app.
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // children are deleted explicitly, foreign key enforcement is not guaranteed during migrations
+        db.execSQL("DELETE FROM listItem WHERE listId IN (SELECT id FROM list WHERE isSystemList = 0)")
+        db.execSQL("DELETE FROM list WHERE isSystemList = 0")
+
+        // keep (and subscribe) unsubscribed podcasts the user interacted with, so no history is lost
+        db.execSQL(
+            """
+            INSERT INTO podcastSubscription (origin, enableNotifications, enableAutoDownload, lastUpdate, newEpisodes, cacheETag, cacheLastModified, cacheContentLength)
+            SELECT p.origin, 0, 0, 0, 0, '', '', '' FROM podcast p
+            WHERE p.origin NOT IN (SELECT origin FROM podcastSubscription)
+            AND (
+                p.origin IN (SELECT contentId FROM listItem)
+                OR EXISTS (
+                    SELECT 1 FROM podcastEpisode e WHERE e.origin = p.origin AND (
+                        e.id IN (SELECT episodeId FROM podcastHistory)
+                        OR e.id IN (SELECT episodeId FROM podcastEpisodePlayState WHERE state > 0 OR played = 1)
+                        OR e.id IN (SELECT episodeId FROM podcastEpisodeDownload)
+                        OR e.id IN (SELECT contentId FROM listItem)
+                    )
+                )
+            )
+        """.trimIndent()
+        )
+
+        // the rest was only previewed or cached and is removed
+        val orphanPodcasts = "SELECT origin FROM podcast WHERE origin NOT IN (SELECT origin FROM podcastSubscription)"
+        val orphanEpisodes = "SELECT id FROM podcastEpisode WHERE origin IN ($orphanPodcasts)"
+        db.execSQL("DELETE FROM listItem WHERE contentId IN ($orphanPodcasts) OR contentId IN ($orphanEpisodes)")
+        db.execSQL("DELETE FROM podcastHistory WHERE episodeId IN ($orphanEpisodes)")
+        db.execSQL("DELETE FROM podcastEpisodePlayState WHERE episodeId IN ($orphanEpisodes)")
+        db.execSQL("DELETE FROM podcastEpisodeDownload WHERE episodeId IN ($orphanEpisodes)")
+        db.execSQL("DELETE FROM podcastEpisode WHERE origin IN ($orphanPodcasts)")
+        db.execSQL("DELETE FROM podcast WHERE origin NOT IN (SELECT origin FROM podcastSubscription)")
+
+        // drop list.itemCount and list.imageUrls; listItem is parked in a plain table so
+        // dropping the old list table can never cascade into it
+        db.execSQL("CREATE TABLE `listItem_tmp` AS SELECT * FROM `listItem`")
+        db.execSQL("DROP TABLE `listItem`")
+
+        db.execSQL(
+            """
+            CREATE TABLE `list_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+                `name` TEXT NOT NULL, 
+                `description` TEXT NOT NULL, 
+                `createdAt` INTEGER NOT NULL, 
+                `isSystemList` INTEGER NOT NULL
+            )
+        """.trimIndent()
+        )
+        db.execSQL("INSERT INTO `list_new` (id, name, description, createdAt, isSystemList) SELECT id, name, description, createdAt, isSystemList FROM `list`")
+        db.execSQL("DROP TABLE `list`")
+        db.execSQL("ALTER TABLE `list_new` RENAME TO `list`")
+
+        db.execSQL(
+            """
+            CREATE TABLE `listItem` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+                `listId` INTEGER NOT NULL, 
+                `contentId` TEXT NOT NULL, 
+                `isPodcast` INTEGER NOT NULL, 
+                `position` INTEGER NOT NULL, 
+                FOREIGN KEY(`listId`) REFERENCES `list`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE 
+            )
+        """.trimIndent()
+        )
+        db.execSQL("INSERT INTO `listItem` (id, listId, contentId, isPodcast, position) SELECT id, listId, contentId, isPodcast, position FROM `listItem_tmp`")
+        db.execSQL("DROP TABLE `listItem_tmp`")
+    }
+}
+
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2,
     MIGRATION_2_3,
@@ -268,5 +342,6 @@ val ALL_MIGRATIONS = arrayOf(
     MIGRATION_11_12,
     MIGRATION_12_13,
     MIGRATION_13_14,
-    MIGRATION_14_15
+    MIGRATION_14_15,
+    MIGRATION_15_16
 )

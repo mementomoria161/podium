@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -68,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -152,10 +157,27 @@ fun MediaPlayerBottomSheet(
         enable = enableArtworkColors.value,
         seedColor = Color(vm.metadataImageSeedColor ?: 1)
     ) {
+        // full-screen page that keeps the sheet's slide-in/out animation;
+        // the top corners flatten over the last 28dp so they vanish at the screen edge
+        val density = LocalDensity.current
+        val cornerRadius = with(density) {
+            (runCatching { sheetState.requireOffset() }.getOrDefault(Float.MAX_VALUE))
+                .toDp().coerceIn(0.dp, 28.dp)
+        }
+
         ModalBottomSheet(
+            modifier = Modifier.fillMaxSize(),
             sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
+            dragHandle = null,
             onDismissRequest = onDismiss
         ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.statusBars),
+                contentAlignment = Alignment.Center
+            ) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -552,6 +574,7 @@ fun MediaPlayerBottomSheet(
                         }
                     }
                 }
+            }
             }
         }
 

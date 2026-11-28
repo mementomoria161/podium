@@ -12,11 +12,9 @@
     <string name="common_action_add_to_queue">Aggiungi alla coda</string>
     <string name="common_action_back">Indietro</string>
     <string name="common_action_continue">Continua</string>
-    <string name="common_action_create">Crea</string>
     <string name="common_action_delete">Elimina</string>
     <string name="common_action_disable_auto_download">Disattiva download automatico</string>
     <string name="common_action_download">Scarica</string>
-    <string name="common_action_edit">Modifica</string>
     <string name="common_action_enable_auto_download">Abilita il download automatico</string>
     <string name="common_action_expand">Espandi</string>
     <string name="common_action_mark_as_played">Segna come riprodotto</string>
@@ -74,11 +72,8 @@
 
     <string name="dialog_artwork_not_analyzed_yet_text">I colori della copertina non sono ancora stati analizzati. Se continui, lo schema di colori dinamico non verrà applicato a questo podcast.</string>
     <string name="dialog_artwork_not_analyzed_yet_title">Colori della copertina non analizzati</string>
-    <string name="dialog_create_new_list_title">Crea nuova lista</string>
-    <string name="dialog_delete_confirmation_all_data_will_be_lost">Tutti i dati andranno persi.</string>
     <string name="dialog_delete_confirmation_podcast">Tutti i dati, inclusi stato di riproduzione, cronologia e statistiche, andranno persi.</string>
     <string name="dialog_delete_confirmation_text">Vuoi davvero eliminare » %1$s «?</string>
-    <string name="dialog_edit_list_title">Modifica lista</string>
 
     <string name="filter_downloaded">Scaricati</string>
     <string name="filter_downloaded_inverted">Non scaricati</string>
@@ -91,8 +86,6 @@
     <string name="filter_played">Riprodotti</string>
     <string name="filter_played_inverted">Non riprodotti</string>
 
-    <string name="form_description">Descrizione</string>
-    <string name="form_name">Nome</string>
 
     <string name="format_date_days_ago">%1$d giorni fa</string>
     <string name="format_date_hours_ago">%1$d ore fa</string>
@@ -143,11 +136,6 @@
     <string name="route_import_select_backup_file">Seleziona il file da importare</string>
     <string name="route_import_select_backup_file_text_opml">Seleziona un file .opml</string>
     <string name="route_import_unpacking">Decompressione…</string>
-    <string name="route_library">Libreria</string>
-    <string name="route_library_search_empty_text">Nella libreria non ci sono corrispondenze per questo nome. Prova con un termine più generico.</string>
-    <string name="route_library_search_empty_title">Nessuna corrispondenza in libreria</string>
-    <string name="route_library_search_text">Digita un titolo e premi invio per filtrare la tua collezione.</string>
-    <string name="route_library_search_title">Cerca nella libreria</string>
     <string name="route_licenses">Licenze</string>
     <string name="route_list_empty_text">Nessun episodio o podcast è stato ancora aggiunto a questa collezione.</string>
     <string name="route_list_empty_title">Lista vuota</string>
@@ -233,7 +221,6 @@
     <string name="system_lists_favorites_label">Preferiti</string>
     <string name="system_lists_hear_later_label">Ascolta più tardi</string>
 
-    <string name="template_elements">%1$d elementi</string>
     <string name="template_min">%1$d min</string>
     <string name="template_seconds">%1$d secondi</string>
 

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -27,9 +28,7 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +52,6 @@ import app.podiumpodcasts.podium.ui.dialog.bottomsheet.media.MediaPlayerBottomSh
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.navigation.Home
-import app.podiumpodcasts.podium.ui.navigation.NavBarScaffold
 import app.podiumpodcasts.podium.ui.navigation.Navigation
 import app.podiumpodcasts.podium.ui.navigation.PodiumNavKey
 import app.podiumpodcasts.podium.ui.route.settings.SettingsPane
@@ -116,7 +114,6 @@ fun Main(
 
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<DetailPaneKey>()
 
-    val navigationScaffoldState = rememberNavigationSuiteScaffoldState()
     val navigationScaffoldLayoutType =
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
 
@@ -139,44 +136,21 @@ fun Main(
         }
     }
 
-    LaunchedEffect(backStack.last(), listDetailNavigator.scaffoldValue.primary) {
+    LaunchedEffect(backStack.last()) {
         if(navigationScaffoldLayoutType != NavigationSuiteType.NavigationBar) return@LaunchedEffect
 
         val entry = backStack.last()
-        if(entry is PodiumNavKey) {
-            vm.hideFloatingMediaPlayer.value = !entry.showMediaPlayer
-
-            val shouldNavBeVisible =
-                entry.showNavBar && listDetailNavigator.scaffoldValue.primary == PaneAdaptedValue.Hidden
-
-            val isNavVisible =
-                navigationScaffoldState.currentValue == NavigationSuiteScaffoldValue.Visible
-            if(shouldNavBeVisible == isNavVisible) return@LaunchedEffect
-
-            if(shouldNavBeVisible) {
-                navigationScaffoldState.show()
-            } else {
-                navigationScaffoldState.hide()
-            }
-        }
+        if(entry is PodiumNavKey) vm.hideFloatingMediaPlayer.value = !entry.showMediaPlayer
     }
 
     val floatingMediaPlayerShown = remember { mutableStateOf(false) }
     val floatingMediaPlayerHeightAnimation = remember { Animatable(0f) }
 
-    NavBarScaffold(
-        layoutType = navigationScaffoldLayoutType,
-        state = navigationScaffoldState,
-        onClickItem = {
-            backStack.add(it.navKey)
-            listDetailBack()
-        },
-        currentNavKey = { backStack.last() }
-    ) {
+    Box {
         Scaffold(
             floatingActionButton = {
                 FloatingMediaPlayer(
-                    hide = vm.hideFloatingMediaPlayer.value || navigationScaffoldState.isAnimating,
+                    hide = vm.hideFloatingMediaPlayer.value,
                     showMediaPlayerBottomSheet = vm.showMediaPlayerBottomSheet.value,
                     onMediaPlayerShownChange = {
                         floatingMediaPlayerShown.value = it

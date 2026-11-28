@@ -31,7 +31,7 @@ fun Section(
     modifier: Modifier,
     title: String,
     badge: (@Composable () -> Unit)? = null,
-    onClickExpand: () -> Unit,
+    onClickExpand: (() -> Unit)?,
     content: @Composable () -> Unit
 ) {
     Column(
@@ -44,7 +44,7 @@ fun Section(
             Row(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable { onClickExpand() }
+                    .then(if(onClickExpand != null) Modifier.clickable { onClickExpand() } else Modifier)
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -60,14 +60,16 @@ fun Section(
                     style = Typography.titleMediumEmphasized
                 )
 
-                Spacer(Modifier.width(8.dp))
+                if(onClickExpand != null) {
+                    Spacer(Modifier.width(8.dp))
 
-                Icon(
-                    modifier = Modifier.size(16.dp),
-                    imageVector = Icons.Rounded.DoubleArrow,
-                    contentDescription = stringResource(R.string.common_action_expand),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                    Icon(
+                        modifier = Modifier.size(16.dp),
+                        imageVector = Icons.Rounded.DoubleArrow,
+                        contentDescription = stringResource(R.string.common_action_expand),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 

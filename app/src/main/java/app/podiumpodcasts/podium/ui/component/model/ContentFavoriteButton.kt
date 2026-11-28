@@ -49,7 +49,7 @@ fun ContentFavoriteButton(
                     val position = db.listItems().getNextPosition(SystemLists.FAVORITES.id)
                         ?: 0
 
-                    db.listItems().addListItemAndRefreshItemCount(
+                    db.listItems().addListItem(
                         listId = SystemLists.FAVORITES.id,
                         contentId = contentId,
                         isPodcast = isPodcast,

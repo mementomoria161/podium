@@ -1,15 +1,12 @@
 package app.podiumpodcasts.podium.ui.vm.list
 
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import app.podiumpodcasts.podium.api.db.AppDatabase
 import app.podiumpodcasts.podium.api.db.model.ListItemModelBundle
-import app.podiumpodcasts.podium.api.db.model.SystemLists
-import app.podiumpodcasts.podium.ui.dialog.bottomsheet.ListEditBottomSheetState
 import kotlinx.coroutines.launch
 
 class ListViewModel(
@@ -18,9 +15,6 @@ class ListViewModel(
 ) : ViewModel() {
 
     val lazyListState = LazyListState()
-
-    val listEditBottomSheetState = ListEditBottomSheetState()
-    val showDeleteDialog = mutableStateOf(false)
 
     val items = Pager(
         PagingConfig(
@@ -31,18 +25,12 @@ class ListViewModel(
             .all(listId)
     }.flow
 
-    fun deleteList() {
-        viewModelScope.launch {
-            db.lists().delete(listId)
-        }
-    }
-
     fun restore(item: ListItemModelBundle) {
         viewModelScope.launch {
-            val tempPosition = db.listItems().getNextPosition(SystemLists.FAVORITES.id)
+            val tempPosition = db.listItems().getNextPosition(item.listItem.listId)
                 ?: 0
 
-            val listItemId = db.listItems().addListItemAndRefreshItemCount(
+            val listItemId = db.listItems().addListItem(
                 listId = item.listItem.listId,
                 contentId = item.listItem.contentId,
                 isPodcast = item.listItem.isPodcast,

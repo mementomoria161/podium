@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -13,13 +14,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -31,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,18 +41,24 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
+import app.podiumpodcasts.podium.api.db.model.ListItemModelBundle
+import app.podiumpodcasts.podium.api.db.model.SystemLists
+import app.podiumpodcasts.podium.ui.theme.Typography
+import app.podiumpodcasts.podium.ui.vm.list.ListViewModel
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.Section
 import app.podiumpodcasts.podium.ui.component.layout.SectionCarousel
@@ -65,7 +72,6 @@ import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.helper.PagerScaffold
 import app.podiumpodcasts.podium.ui.vm.home.ContinuePlayingViewModel
-import app.podiumpodcasts.podium.ui.vm.home.LocallyAvailableViewModel
 import app.podiumpodcasts.podium.ui.vm.home.NewEpisodesViewModel
 import app.podiumpodcasts.podium.ui.vm.home.SubscriptionsViewModel
 
@@ -77,10 +83,11 @@ import app.podiumpodcasts.podium.ui.vm.home.SubscriptionsViewModel
 fun HomeRoute(
     onSettings: () -> Unit,
 
-    onClickSubscriptions: () -> Unit,
     onClickContinuePlaying: () -> Unit,
     onClickNewEpisodes: () -> Unit,
-    onClickLocallyAvailable: () -> Unit,
+    onClickDownloads: () -> Unit,
+    onClickHistory: () -> Unit,
+    onClickList: (listId: Int) -> Unit,
 
     onClickAddPodcast: () -> Unit,
 
@@ -99,28 +106,33 @@ fun HomeRoute(
     val subscriptionsVm = viewModel { SubscriptionsViewModel(db) }
     val continuePlayingVm = viewModel { ContinuePlayingViewModel(db) }
     val newEpisodesVm = viewModel { NewEpisodesViewModel(db) }
-    val locallyAvailableVm = viewModel { LocallyAvailableViewModel(db) }
+    val favoritesVm = viewModel(key = "HOME_FAVORITES") { ListViewModel(db, SystemLists.FAVORITES.id) }
+    val hearLaterVm = viewModel(key = "HOME_HEAR_LATER") { ListViewModel(db, SystemLists.HEAR_LATER.id) }
+
+    val disableApplePodcastsApi = settingsRepository.privacy.disableApplePodcastsApi
+        .collectAsState(false)
 
     val subscriptionsPager = subscriptionsVm.subscriptions.collectAsLazyPagingItems()
     val continuePlayingPager = continuePlayingVm.continuePlaying.collectAsLazyPagingItems()
     val newEpisodesPager = newEpisodesVm.newEpisodes.collectAsLazyPagingItems()
-    val locallyAvailablePager = locallyAvailableVm.locallyAvailable.collectAsLazyPagingItems()
+    val favoritesPager = favoritesVm.items.collectAsLazyPagingItems()
+    val hearLaterPager = hearLaterVm.items.collectAsLazyPagingItems()
 
     val loaded = remember { mutableStateOf(false) }
     LaunchedEffect(
         subscriptionsPager.loadState.isIdle,
         continuePlayingPager.loadState.isIdle,
         newEpisodesPager.loadState.isIdle,
-        locallyAvailablePager.loadState.isIdle
+        favoritesPager.loadState.isIdle,
+        hearLaterPager.loadState.isIdle
     ) {
         if(!subscriptionsPager.loadState.isIdle) return@LaunchedEffect
         if(!continuePlayingPager.loadState.isIdle) return@LaunchedEffect
         if(!newEpisodesPager.loadState.isIdle) return@LaunchedEffect
-        if(!locallyAvailablePager.loadState.isIdle) return@LaunchedEffect
+        if(!favoritesPager.loadState.isIdle) return@LaunchedEffect
+        if(!hearLaterPager.loadState.isIdle) return@LaunchedEffect
         loaded.value = true
     }
-
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val listState = rememberLazyListState()
 
@@ -128,34 +140,6 @@ fun HomeRoute(
 
     BoxWithConstraints {
         Scaffold(
-            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            topBar = {
-                CenterAlignedTopAppBar(
-                    scrollBehavior = scrollBehavior,
-                    title = {
-                        Text(
-                            when(useAlternativeBranding.value) {
-                                false -> stringResource(R.string.app_name)
-                                true -> stringResource(R.string.app_name_alternative)
-                            }
-                        )
-                    },
-                    actions = {
-                        FilledIconButton(
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            onClick = onSettings
-                        ) {
-                            Icon(
-                                Icons.Rounded.Settings,
-                                contentDescription = stringResource(R.string.route_settings)
-                            )
-                        }
-                    }
-                )
-            },
             floatingActionButton = {
                 MediumExtendedFloatingActionButton(
                     modifier = Modifier.padding(
@@ -165,32 +149,40 @@ fun HomeRoute(
                             0.dp
                     ),
                     expanded = expandedFab,
+                    // Discover is unavailable without the Apple Podcasts API, so fall back to adding by URL
                     text = {
-                        Text(stringResource(R.string.common_action_add))
+                        Text(
+                            stringResource(
+                                if(disableApplePodcastsApi.value) R.string.common_action_add
+                                else R.string.route_discover
+                            )
+                        )
                     },
                     icon = {
                         Icon(
-                            Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.common_action_add),
+                            if(disableApplePodcastsApi.value) Icons.Rounded.Add else Icons.Rounded.Explore,
+                            contentDescription = null,
                             modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
                         )
                     },
-                    onClick = onClickAddPodcast
+                    onClick = {
+                        if(disableApplePodcastsApi.value) onClickAddPodcast() else onClickDiscover()
+                    }
                 )
             }
         ) { inset ->
             Box(
-                Modifier
-                    .padding(inset)
-                    .fillMaxSize()
+                Modifier.fillMaxSize()
             ) {
                 PagerScaffold(
                     subscriptionsPager,
                     continuePlayingPager,
                     newEpisodesPager,
-                    locallyAvailablePager,
+                    favoritesPager,
+                    hearLaterPager,
                     isEmpty = {
                         InfoLayout(
+                            modifier = Modifier.padding(inset),
                             icon = Icons.Rounded.Podcasts,
                             title = {
                                 stringResource(R.string.route_home_empty_title)
@@ -205,18 +197,23 @@ fun HomeRoute(
 
                                 Button(
                                     onClick = {
-                                        onClickDiscover()
+                                        if(disableApplePodcastsApi.value) onClickAddPodcast() else onClickDiscover()
                                     }
                                 ) {
                                     Icon(
-                                        Icons.Rounded.Explore,
-                                        contentDescription = stringResource(R.string.route_discover),
+                                        if(disableApplePodcastsApi.value) Icons.Rounded.Add else Icons.Rounded.Explore,
+                                        contentDescription = null,
                                         modifier = Modifier.size(ButtonDefaults.IconSize),
                                     )
 
                                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
 
-                                    Text(stringResource(R.string.route_discover))
+                                    Text(
+                                        stringResource(
+                                            if(disableApplePodcastsApi.value) R.string.common_action_add
+                                            else R.string.route_discover
+                                        )
+                                    )
                                 }
                             }
                         )
@@ -227,28 +224,29 @@ fun HomeRoute(
                     ) {
                         if(loaded.value) LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            state = listState
+                            state = listState,
+                            contentPadding = inset
                         ) {
-                            if(subscriptionsPager.itemCount > 0) item(
-                                key = "SUBSCRIPTIONS"
+                            item(
+                                key = "HEADER"
                             ) {
-                                SectionCarousel(
-                                    modifier = Modifier.animateItem(),
-                                    title = stringResource(R.string.route_subscriptions),
-                                    onClickExpand = { onClickSubscriptions() }
+                                Row(
+                                    Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(subscriptionsPager.itemCount) {
-                                        val bundle = subscriptionsPager[it]
-                                            ?: return@items
+                                    Text(
+                                        modifier = Modifier.weight(1f),
+                                        text = when(useAlternativeBranding.value) {
+                                            false -> stringResource(R.string.app_name)
+                                            true -> stringResource(R.string.app_name_alternative)
+                                        },
+                                        style = Typography.headlineSmall
+                                    )
 
-                                        SubscriptionCard(
-                                            modifier = Modifier.animateItem(),
-                                            bundle = bundle,
-                                            onClick = {
-                                                onClickPodcast(bundle.podcast.origin)
-                                            }
-                                        )
-                                    }
+                                    HeaderButton(Icons.Rounded.History, stringResource(R.string.route_history), onClickHistory)
+                                    HeaderButton(Icons.Rounded.Download, stringResource(R.string.route_downloads), onClickDownloads)
+                                    HeaderButton(Icons.Rounded.Settings, stringResource(R.string.route_settings), onSettings)
                                 }
                             }
 
@@ -372,25 +370,68 @@ fun HomeRoute(
                                 }
                             }
 
-                            if(locallyAvailablePager.itemCount > 0) item(
-                                key = "LOCALLY_AVAILABLE"
+                            if(favoritesPager.itemCount > 0) item(
+                                key = "FAVORITES"
                             ) {
-                                SectionCarousel(
+                                ListCarousel(
                                     modifier = Modifier.animateItem(),
-                                    title = stringResource(R.string.route_locally_available),
-                                    onClickExpand = { onClickLocallyAvailable() }
-                                ) {
-                                    items(locallyAvailablePager.itemCount) {
-                                        val podcast = locallyAvailablePager[it]
-                                            ?: return@items
+                                    title = stringResource(R.string.system_lists_favorites_label),
+                                    pager = favoritesPager,
+                                    onClickExpand = { onClickList(SystemLists.FAVORITES.id) },
+                                    onClickPodcast = onClickPodcast,
+                                    onClickEpisode = onClickEpisode
+                                )
+                            }
 
-                                        PodcastCard(
-                                            modifier = Modifier.animateItem(),
-                                            podcast = podcast,
-                                            onClick = {
-                                                onClickPodcast(podcast.origin)
+                            if(hearLaterPager.itemCount > 0) item(
+                                key = "HEAR_LATER"
+                            ) {
+                                ListCarousel(
+                                    modifier = Modifier.animateItem(),
+                                    title = stringResource(R.string.system_lists_hear_later_label),
+                                    pager = hearLaterPager,
+                                    onClickExpand = { onClickList(SystemLists.HEAR_LATER.id) },
+                                    onClickPodcast = onClickPodcast,
+                                    onClickEpisode = onClickEpisode
+                                )
+                            }
+
+                            if(subscriptionsPager.itemCount > 0) item(
+                                key = "ALL_PODCASTS"
+                            ) {
+                                Section(
+                                    modifier = Modifier.animateItem(),
+                                    title = stringResource(R.string.route_all_podcasts),
+                                    onClickExpand = null
+                                ) {
+                                    BoxWithConstraints(
+                                        Modifier.padding(start = 8.dp, end = 8.dp)
+                                    ) {
+                                        // card is 96dp + 2 * 8dp padding
+                                        val columns = (maxWidth / 112.dp).toInt().coerceAtLeast(1)
+
+                                        Column {
+                                            (0 until subscriptionsPager.itemCount).chunked(columns).forEach { row ->
+                                                Row {
+                                                    row.forEach { index ->
+                                                        Box(Modifier.weight(1f)) {
+                                                            subscriptionsPager[index]?.let { bundle ->
+                                                                SubscriptionCard(
+                                                                    bundle = bundle,
+                                                                    onClick = {
+                                                                        onClickPodcast(bundle.podcast.origin)
+                                                                    }
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+
+                                                    repeat(columns - row.size) {
+                                                        Spacer(Modifier.weight(1f))
+                                                    }
+                                                }
                                             }
-                                        )
+                                        }
                                     }
                                 }
                             }
@@ -401,6 +442,60 @@ fun HomeRoute(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HeaderButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    FilledIconButton(
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        onClick = onClick
+    ) {
+        Icon(icon, contentDescription = contentDescription)
+    }
+}
+
+@Composable
+private fun ListCarousel(
+    modifier: Modifier,
+    title: String,
+    pager: LazyPagingItems<ListItemModelBundle>,
+    onClickExpand: () -> Unit,
+    onClickPodcast: (origin: String) -> Unit,
+    onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
+) {
+    SectionCarousel(
+        modifier = modifier,
+        title = title,
+        onClickExpand = onClickExpand
+    ) {
+        items(pager.itemCount) {
+            val item = pager[it] ?: return@items
+
+            // lists can hold episodes and podcasts
+            item.episode?.let { episode ->
+                PodcastCard(
+                    imageUrl = episode.imageUrl,
+                    title = episode.title,
+                    subtitle = episode.podcastTitle,
+                    onClick = { onClickEpisode(episode) }
+                )
+            } ?: item.podcast?.let { podcast ->
+                PodcastCard(
+                    podcast = podcast,
+                    onClick = { onClickPodcast(podcast.origin) }
+                )
             }
         }
     }

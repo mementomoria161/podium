@@ -14,6 +14,7 @@ import app.podiumpodcasts.podium.api.rss.FetchPodcastClient
 import app.podiumpodcasts.podium.api.rss.FetchPodcastClientResult
 import app.podiumpodcasts.podium.manager.AddPodcastResult
 import app.podiumpodcasts.podium.manager.PodcastManager
+import app.podiumpodcasts.podium.manager.SubscriptionManager
 import app.podiumpodcasts.podium.utils.rss.toPodcast
 import app.podiumpodcasts.podium.utils.rss.toPodcastEpisode
 import kotlinx.coroutines.launch
@@ -100,8 +101,11 @@ class AddPodcastViewModel(
                         is AddPodcastResult.Duplicate ->
                             AddPodcastState.Duplicate(result.duplicate)
 
-                        is AddPodcastResult.Created ->
+                        is AddPodcastResult.Created -> {
+                            // a podcast added by the user is always subscribed, there is no list for unsubscribed ones
+                            SubscriptionManager(db).subscribe(result.podcast.origin)
                             AddPodcastState.Done(result.podcast)
+                        }
 
                         else ->
                             AddPodcastState.Error("UNHANDLED_RESPONSE")

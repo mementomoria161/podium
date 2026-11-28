@@ -12,11 +12,9 @@
     <string name="common_action_add_to_queue">Agregar a la cola</string>
     <string name="common_action_back">Atrás</string>
     <string name="common_action_continue">Continuar</string>
-    <string name="common_action_create">Crear</string>
     <string name="common_action_delete">Eliminar</string>
     <string name="common_action_disable_auto_download">Desactivar descarga automática</string>
     <string name="common_action_download">Descargar</string>
-    <string name="common_action_edit">Editar</string>
     <string name="common_action_enable_auto_download">Habilitar descarga automática</string>
     <string name="common_action_expand">Expandir</string>
     <string name="common_action_mark_as_played">Marcar como reproducido</string>
@@ -67,14 +65,9 @@
 
     <string name="dialog_artwork_not_analyzed_yet_text">Los colores de la portada no han sido analizados aún. Si continúas, el esquema de color dinámico no se aplicará para este podcast.</string>
     <string name="dialog_artwork_not_analyzed_yet_title">No se han analizado los colores de la portada</string>
-    <string name="dialog_create_new_list_title">Crear nueva lista</string>
-    <string name="dialog_delete_confirmation_all_data_will_be_lost">Se perderán todos los datos.</string>
     <string name="dialog_delete_confirmation_podcast">Se perderán todos los datos incluyendo el estado de la reproducción, historial y estadísticas.</string>
     <string name="dialog_delete_confirmation_text">¿Estás seguro de que quieres eliminar » %1$s «?</string>
-    <string name="dialog_edit_list_title">Editar lista</string>
 
-    <string name="form_description">Descripción</string>
-    <string name="form_name">Nombre</string>
 
     <string name="format_date_days_ago">Hace %1$d días</string>
     <string name="format_date_hours_ago">Hace %1$d horas</string>
@@ -121,11 +114,6 @@
     <string name="route_import_select_backup_file">Selecciona un archivo para importar</string>
     <string name="route_import_select_backup_file_text_opml">Por favor selecciona un archivo .opml</string>
     <string name="route_import_unpacking">Desempaquetando …</string>
-    <string name="route_library">Librería</string>
-    <string name="route_library_search_empty_text">Nada en la librería coincide con ese nombre. Intenta con un término más claro.</string>
-    <string name="route_library_search_empty_title">No hay coincidencias en tu librería</string>
-    <string name="route_library_search_text">Escribe un título y presiona intro para filtrar tu colección.</string>
-    <string name="route_library_search_title">Buscar en tu librería</string>
     <string name="route_licenses">Licencias</string>
     <string name="route_locally_available">Disponible localmente</string>
     <string name="route_new_episodes">Nuevos episodios</string>
@@ -198,7 +186,6 @@
     <string name="system_lists_favorites_label">Favoritos</string>
     <string name="system_lists_hear_later_label">Escuchar después</string>
 
-    <string name="template_elements">%1$d elementos</string>
     <string name="template_min">%1$d minutos</string>
     <string name="template_seconds">%1$d segundos</string>
 

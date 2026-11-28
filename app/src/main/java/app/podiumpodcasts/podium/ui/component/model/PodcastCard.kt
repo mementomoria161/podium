@@ -30,6 +30,24 @@ fun PodcastCard(
     podcast: PodcastModel,
     badge: @Composable () -> Unit = { },
     onClick: () -> Unit
+) = PodcastCard(
+    modifier = modifier,
+    imageUrl = podcast.imageUrl,
+    title = podcast.fetchTitle(),
+    subtitle = podcast.author,
+    badge = badge,
+    onClick = onClick
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PodcastCard(
+    modifier: Modifier = Modifier,
+    imageUrl: String?,
+    title: String,
+    subtitle: String,
+    badge: @Composable () -> Unit = { },
+    onClick: () -> Unit
 ) {
     Box(
         modifier = modifier,
@@ -48,7 +66,7 @@ fun PodcastCard(
                         .size(96.dp)
                         .clip(RoundedCornerShape(8.dp)),
 
-                    model = podcast.imageUrl,
+                    model = imageUrl,
                     contentDescription = null,
 
                     contentScale = ContentScale.Crop
@@ -57,7 +75,7 @@ fun PodcastCard(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    text = podcast.fetchTitle(),
+                    text = title,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = Typography.titleSmallEmphasized
@@ -66,7 +84,7 @@ fun PodcastCard(
                 Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = podcast.author,
+                    text = subtitle,
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

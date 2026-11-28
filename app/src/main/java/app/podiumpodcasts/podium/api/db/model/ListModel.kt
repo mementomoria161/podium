@@ -12,12 +12,10 @@ import app.podiumpodcasts.podium.R
 enum class SystemLists(
     val id: Int,
     val label: Int,
-    val icon: ImageVector,
-    val onlyEpisodes: Boolean,
-    val hideFromSaveToList: Boolean = false
+    val icon: ImageVector
 ) {
-    HEAR_LATER(-1, R.string.system_lists_hear_later_label, Icons.Rounded.WatchLater, true),
-    FAVORITES(-2, R.string.system_lists_favorites_label, Icons.Rounded.Star, true, true);
+    HEAR_LATER(-1, R.string.system_lists_hear_later_label, Icons.Rounded.WatchLater),
+    FAVORITES(-2, R.string.system_lists_favorites_label, Icons.Rounded.Star);
 }
 
 @Entity(
@@ -31,10 +29,6 @@ data class ListModel(
     val name: String,
     @ColumnInfo("description")
     val description: String,
-    @ColumnInfo("itemCount")
-    val itemCount: Int = 0,
-    @ColumnInfo("imageUrls")
-    val imageUrls: String? = null, // separated by \n for simplicity
     @ColumnInfo("createdAt")
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo("isSystemList")
@@ -43,10 +37,5 @@ data class ListModel(
     fun systemList(): SystemLists? {
         if(!isSystemList) return null
         return SystemLists.entries.first { it.id == id }
-    }
-
-    fun getImageUrls(): List<String> {
-        return imageUrls?.split("\n")
-            ?: listOf()
     }
 }

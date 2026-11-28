@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
+import app.podiumpodcasts.podium.ui.component.common.BackButton
 import app.podiumpodcasts.podium.ui.component.common.PoweredByApplePodcastsBadge
 import app.podiumpodcasts.podium.ui.component.layout.ErrorLayout
 import app.podiumpodcasts.podium.ui.component.layout.LoadingLayout
@@ -55,7 +57,9 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DiscoverRoute(
-    onClickPodcast: (origin: String) -> Unit
+    onClickPodcast: (origin: String) -> Unit,
+    onClickAddPodcast: () -> Unit,
+    onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
 
@@ -97,7 +101,19 @@ fun DiscoverRoute(
 
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
+                navigationIcon = {
+                    BackButton { onBack() }
+                },
                 actions = {
+                    IconButton(
+                        onClick = onClickAddPodcast
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.route_add_podcast)
+                        )
+                    }
+
                     IconButton(
                         onClick = {
                             showCountryCodeSelector.value = true

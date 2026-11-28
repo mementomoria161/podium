@@ -14,6 +14,7 @@ import app.podiumpodcasts.podium.api.db.model.PodcastModel
 import app.podiumpodcasts.podium.api.model.PodcastPreviewModel
 import app.podiumpodcasts.podium.manager.AddPodcastResult
 import app.podiumpodcasts.podium.manager.PodcastManager
+import app.podiumpodcasts.podium.manager.SubscriptionManager
 import coil3.compose.AsyncImagePainter
 import coil3.toBitmap
 import com.materialkolor.ktx.themeColorOrNull
@@ -80,8 +81,10 @@ class PodcastPreviewViewModel(
                     is AddPodcastResult.Duplicate ->
                         duplicate = result.duplicate
 
-                    is AddPodcastResult.Created ->
+                    is AddPodcastResult.Created -> {
+                        SubscriptionManager(db).subscribe(result.podcast.origin)
                         state = PodcastPreviewState.Done(result.podcast)
+                    }
                 }
             } catch(e: Exception) {
                 e.printStackTrace()

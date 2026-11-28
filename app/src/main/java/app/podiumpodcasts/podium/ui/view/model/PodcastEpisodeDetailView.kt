@@ -281,8 +281,7 @@ fun PodcastEpisodeDetailView(
                             Spacer(Modifier.width(8.dp))
 
                             ContentSaveToListButton(
-                                contentId = episode.id,
-                                isPodcast = false
+                                contentId = episode.id
                             )
 
                             Spacer(Modifier.width(4.dp))

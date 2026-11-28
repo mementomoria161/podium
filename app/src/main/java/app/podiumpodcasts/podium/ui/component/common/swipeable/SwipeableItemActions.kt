@@ -130,7 +130,7 @@ interface SwipeableItemActions {
                         onUndo = {
                             val nextPosition =
                                 db.listItems().getNextPosition(SystemLists.HEAR_LATER.id)
-                            db.listItems().addListItemAndRefreshItemCount(
+                            db.listItems().addListItem(
                                 listId = SystemLists.HEAR_LATER.id,
                                 contentId = episodeId,
                                 isPodcast = false,
@@ -140,7 +140,7 @@ interface SwipeableItemActions {
                     )
                 } else {
                     val nextPosition = db.listItems().getNextPosition(SystemLists.HEAR_LATER.id)
-                    db.listItems().addListItemAndRefreshItemCount(
+                    db.listItems().addListItem(
                         listId = SystemLists.HEAR_LATER.id,
                         contentId = episodeId,
                         isPodcast = false,

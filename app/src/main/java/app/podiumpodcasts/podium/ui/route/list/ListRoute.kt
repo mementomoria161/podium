@@ -1,18 +1,13 @@
 package app.podiumpodcasts.podium.ui.route.list
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -39,15 +34,12 @@ import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.ui.component.PodiumSnackbarHost
 import app.podiumpodcasts.podium.ui.component.common.BackButton
-import app.podiumpodcasts.podium.ui.component.common.BubbleButton
 import app.podiumpodcasts.podium.ui.component.common.swipeable.SwipeableItem
 import app.podiumpodcasts.podium.ui.component.common.swipeable.SwipeableItemActionResult
 import app.podiumpodcasts.podium.ui.component.common.swipeable.SwipeableItemActions
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
 import app.podiumpodcasts.podium.ui.component.model.list.ListItemListItem
-import app.podiumpodcasts.podium.ui.dialog.DeleteConfirmationDialog
-import app.podiumpodcasts.podium.ui.dialog.bottomsheet.ListEditBottomSheet
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.PagerScaffold
 import app.podiumpodcasts.podium.ui.vm.list.ListViewModel
@@ -102,23 +94,6 @@ fun ListRoute(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                },
-                actions = {
-                    if(list.value?.isSystemList == false) {
-                        BubbleButton(
-                            icon = Icons.Rounded.Edit,
-                            contentDescription = stringResource(R.string.common_action_edit)
-                        ) {
-                            vm.listEditBottomSheetState.show(listId)
-                        }
-
-                        BubbleButton(
-                            icon = Icons.Rounded.Delete,
-                            contentDescription = stringResource(R.string.common_action_delete)
-                        ) {
-                            vm.showDeleteDialog.value = true
-                        }
-                    }
                 }
             )
         }
@@ -149,17 +124,8 @@ fun ListRoute(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
-                item {
-                    if(systemList == null) {
-                        if((list.value?.description ?: "").isNotBlank()) Column {
-                            Text(
-                                text = list.value?.description ?: ""
-                            )
-
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
+                // reorder indices are offset by this leading item (see vm.move(from - 1, to - 1))
+                item { }
 
                 items(
                     count = items.itemCount,
@@ -216,20 +182,4 @@ fun ListRoute(
             }
         }
     }
-
-    ListEditBottomSheet(
-        state = vm.listEditBottomSheetState
-    )
-
-    if(vm.showDeleteDialog.value) DeleteConfirmationDialog(
-        onDismiss = {
-            vm.showDeleteDialog.value = false
-        },
-        itemName = list.value?.name ?: "",
-        additionalText = stringResource(R.string.dialog_delete_confirmation_all_data_will_be_lost),
-        onConfirm = {
-            vm.deleteList()
-            onBack()
-        }
-    )
 }

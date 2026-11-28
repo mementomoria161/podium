@@ -114,7 +114,6 @@ import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerBreakpoin
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
 import app.podiumpodcasts.podium.ui.component.media.LocalFloatingMediaPlayerHeight
 import app.podiumpodcasts.podium.ui.component.model.ContentFavoriteButton
-import app.podiumpodcasts.podium.ui.component.model.ContentSaveToListButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeListItem
 import app.podiumpodcasts.podium.ui.component.model.podcast.PodcastSearchFilterOrderBar
 import app.podiumpodcasts.podium.ui.dialog.DeleteConfirmationDialog
@@ -357,7 +356,8 @@ fun PodcastDetailView(
                                             if(!isSubscribed) {
                                                 vm.subscribe()
                                             } else {
-                                                vm.unsubscribe()
+                                                // unsubscribing removes the podcast, there is no list for unsubscribed ones
+                                                vm.showDeleteDialog.value = true
                                             }
                                         },
 
@@ -454,13 +454,6 @@ fun PodcastDetailView(
                                     )
 
                                     Spacer(Modifier.width(16.dp))
-
-                                    ContentSaveToListButton(
-                                        contentId = podcast.origin,
-                                        isPodcast = true
-                                    )
-
-                                    Spacer(Modifier.width(8.dp))
 
                                     ContentFavoriteButton(
                                         contentId = podcast.origin,

@@ -12,11 +12,9 @@
     <string name="common_action_add_to_queue">Zur Warteschlange hinzufügen</string>
     <string name="common_action_back">Zurück</string>
     <string name="common_action_continue">Fortfahren</string>
-    <string name="common_action_create">Erstellen</string>
     <string name="common_action_delete">Löschen</string>
     <string name="common_action_disable_auto_download">Auto-Download deaktivieren</string>
     <string name="common_action_download">Herunterladen</string>
-    <string name="common_action_edit">Bearbeiten</string>
     <string name="common_action_enable_auto_download">Auto-Download aktivieren</string>
     <string name="common_action_expand">Erweitern</string>
     <string name="common_action_logout">Ausloggen</string>
@@ -79,11 +77,8 @@
 
     <string name="dialog_artwork_not_analyzed_yet_text">Die Farben des Covers wurden noch nicht analysiert. Wenn du fortfährst, wird das dynamische Farbschema für diesen Podcast nicht angewendet.</string>
     <string name="dialog_artwork_not_analyzed_yet_title">Coverfarben noch nicht analysiert</string>
-    <string name="dialog_create_new_list_title">Neue Liste erstellen</string>
-    <string name="dialog_delete_confirmation_all_data_will_be_lost">Alle Daten gehen verloren.</string>
     <string name="dialog_delete_confirmation_podcast">Alle Daten einschließlich Wiedergabestatus, Verlauf und Statistiken gehen verloren.</string>
     <string name="dialog_delete_confirmation_text">Möchtest du » %1$s « wirklich löschen?</string>
-    <string name="dialog_edit_list_title">Liste bearbeiten</string>
 
     <string name="filter_downloaded">Heruntergeladen</string>
     <string name="filter_downloaded_inverted">Nicht heruntergeladen</string>
@@ -96,8 +91,6 @@
     <string name="filter_played">Gehört</string>
     <string name="filter_played_inverted">Nicht gehört</string>
 
-    <string name="form_description">Beschreibung</string>
-    <string name="form_name">Name</string>
 
     <string name="format_date_days_ago">vor %1$d Tagen</string>
     <string name="format_date_hours_ago">vor %1$d Stunden</string>
@@ -119,6 +112,7 @@
     <string name="orderby_title">Titel</string>
 
     <string name="route_add_podcast">Podcast hinzufügen</string>
+    <string name="route_all_podcasts">Alle Podcasts</string>
     <string name="route_continue_playing">Weiterhören</string>
     <string name="route_continue_playing_empty_text">Aktuell keine angefangenen Episoden. Du hast alles gehört — Zeit für etwas Neues!</string>
     <string name="route_continue_playing_empty_title">Alles gehört</string>
@@ -148,11 +142,6 @@
     <string name="route_import_select_backup_file">Wähle eine Datei für den Import aus</string>
     <string name="route_import_select_backup_file_text_opml">Bitte wähle eine .opml Datei aus</string>
     <string name="route_import_unpacking">Entpacken ...</string>
-    <string name="route_library">Bibliothek</string>
-    <string name="route_library_search_empty_text">Keine Treffer in der Bibliothek. Wähle einen breiteren Suchbegriff.</string>
-    <string name="route_library_search_empty_title">Keine Treffer in deiner Bibliothek</string>
-    <string name="route_library_search_text">Tippe einen Titel ein und drücke auf Enter um deine Kollektion zu durchsuchen.</string>
-    <string name="route_library_search_title">Durchsuche deine Bibliothek</string>
     <string name="route_licenses">Lizenzen</string>
     <string name="route_list_empty_text">Keine Episoden oder Podcasts wurden bisher zu dieser Kollektion hinzugefügt.</string>
     <string name="route_list_empty_title">Leere Liste</string>
@@ -241,7 +230,6 @@
     <string name="system_lists_favorites_label">Favoriten</string>
     <string name="system_lists_hear_later_label">Später anhören</string>
 
-    <string name="template_elements">%1$d Elemente</string>
     <string name="template_min">%1$d Min</string>
     <string name="template_seconds">%1$d Sekunden</string>
 

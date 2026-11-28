@@ -16,15 +16,12 @@ import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.ui.DetailPaneKey
 import app.podiumpodcasts.podium.ui.route.add.AddPodcastRoute
 import app.podiumpodcasts.podium.ui.route.content.ContinuePlayingRoute
-import app.podiumpodcasts.podium.ui.route.content.LocallyAvailableRoute
 import app.podiumpodcasts.podium.ui.route.content.NewEpisodesRoute
-import app.podiumpodcasts.podium.ui.route.content.SubscriptionsRoute
 import app.podiumpodcasts.podium.ui.route.discover.DiscoverRoute
 import app.podiumpodcasts.podium.ui.route.downloads.DownloadsRoute
 import app.podiumpodcasts.podium.ui.route.history.HistoryRoute
 import app.podiumpodcasts.podium.ui.route.home.HomeRoute
 import app.podiumpodcasts.podium.ui.route.importing.OpmlImportingRoute
-import app.podiumpodcasts.podium.ui.route.library.LibraryRoute
 import app.podiumpodcasts.podium.ui.route.licenses.LicensesRoute
 import app.podiumpodcasts.podium.ui.route.list.ListRoute
 import app.podiumpodcasts.podium.ui.route.restore.RestoreRoute
@@ -34,7 +31,6 @@ import kotlinx.serialization.Serializable
 // Routes
 @Serializable
 open class PodiumNavKey(
-    val showNavBar: Boolean = true,
     val showMediaPlayer: Boolean = true
 ) : NavKey
 
@@ -42,36 +38,30 @@ open class PodiumNavKey(
 data object Home : PodiumNavKey()
 @Serializable
 data object Discover : PodiumNavKey()
-@Serializable
-data object Library : PodiumNavKey()
 
 @Serializable
-data object History : PodiumNavKey(showNavBar = false)
+data object History : PodiumNavKey()
 @Serializable
-data object Downloads : PodiumNavKey(showNavBar = false)
+data object Downloads : PodiumNavKey()
 @Serializable
-data object Subscriptions : PodiumNavKey(showNavBar = false)
+data object ContinuePlaying : PodiumNavKey()
 @Serializable
-data object ContinuePlaying : PodiumNavKey(showNavBar = false)
-@Serializable
-data object NewEpisodes : PodiumNavKey(showNavBar = false)
-@Serializable
-data object LocallyAvailable : PodiumNavKey(showNavBar = false)
+data object NewEpisodes : PodiumNavKey()
 
 @Serializable
-data class List(val listId: Int) : PodiumNavKey(showNavBar = false)
+data class List(val listId: Int) : PodiumNavKey()
 
 @Serializable
-data object AddPodcast : PodiumNavKey(showNavBar = false, showMediaPlayer = false)
+data object AddPodcast : PodiumNavKey(showMediaPlayer = false)
 @Serializable
-data object Settings : PodiumNavKey(showNavBar = false, showMediaPlayer = false)
+data object Settings : PodiumNavKey(showMediaPlayer = false)
 @Serializable
-data object Licenses : PodiumNavKey(showNavBar = false, showMediaPlayer = false)
+data object Licenses : PodiumNavKey(showMediaPlayer = false)
 @Serializable
-data object Restore : PodiumNavKey(showNavBar = false, showMediaPlayer = false)
+data object Restore : PodiumNavKey(showMediaPlayer = false)
 
 @Serializable
-data object OpmlImporting : PodiumNavKey(showNavBar = false, showMediaPlayer = false)
+data object OpmlImporting : PodiumNavKey(showMediaPlayer = false)
 @Serializable
 data object Unknown : PodiumNavKey()
 
@@ -112,10 +102,12 @@ fun Navigation(
                     HomeRoute(
                         onSettings = { backStack.add(Settings) },
 
-                        onClickSubscriptions = { backStack.add(Subscriptions) },
                         onClickContinuePlaying = { backStack.add(ContinuePlaying) },
                         onClickNewEpisodes = { backStack.add(NewEpisodes) },
-                        onClickLocallyAvailable = { backStack.add(LocallyAvailable) },
+
+                        onClickDownloads = { backStack.add(Downloads) },
+                        onClickHistory = { backStack.add(History) },
+                        onClickList = { backStack.add(List(it)) },
 
                         onClickAddPodcast = { backStack.add(AddPodcast) },
 
@@ -128,24 +120,11 @@ fun Navigation(
 
                 is Discover -> NavEntry(key) {
                     DiscoverRoute(
-                        onClickPodcast = { podcast -> onClickPodcast(podcast) }
-                    )
-                }
-
-                is Library -> NavEntry(key) {
-                    LibraryRoute(
-                        onClickDownloads = { backStack.add(Downloads) },
-                        onClickHistory = { backStack.add(History) },
-                        onClickContinuePlaying = { backStack.add(ContinuePlaying) },
-                        onClickNewEpisodes = { backStack.add(NewEpisodes) },
-
-                        onClickPodcast = onClickPodcast,
-                        onClickEpisode = onClickEpisode,
-
-                        onClickList = {
-                            backStack.add(List(it))
-                        }
-                    )
+                        onClickPodcast = { podcast -> onClickPodcast(podcast) },
+                        onClickAddPodcast = { backStack.add(AddPodcast) }
+                    ) {
+                        backStack.removeLastOrNull()
+                    }
                 }
 
                 is History -> NavEntry(key) {
@@ -164,14 +143,6 @@ fun Navigation(
                     }
                 }
 
-                is Subscriptions -> NavEntry(key) {
-                    SubscriptionsRoute(
-                        onClickPodcast = onClickPodcast
-                    ) {
-                        backStack.removeLastOrNull()
-                    }
-                }
-
                 is ContinuePlaying -> NavEntry(key) {
                     ContinuePlayingRoute(
                         onClickEpisode = onClickEpisode
@@ -183,14 +154,6 @@ fun Navigation(
                 is NewEpisodes -> NavEntry(key) {
                     NewEpisodesRoute(
                         onClickEpisode = onClickEpisode
-                    ) {
-                        backStack.removeLastOrNull()
-                    }
-                }
-
-                is LocallyAvailable -> NavEntry(key) {
-                    LocallyAvailableRoute(
-                        onClickPodcast = onClickPodcast
                     ) {
                         backStack.removeLastOrNull()
                     }

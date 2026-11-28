@@ -136,12 +136,6 @@ class PodcastDetailViewModel(
         }
     }
 
-    fun unsubscribe() {
-        viewModelScope.launch {
-            subscriptionManager.unsubscribe(podcast.origin)
-        }
-    }
-
     fun deletePodcast() {
         viewModelScope.launch {
             if(db.podcastSubscriptions().getSync(podcast.origin) != null) {

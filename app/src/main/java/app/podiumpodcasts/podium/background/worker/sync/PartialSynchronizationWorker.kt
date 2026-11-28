@@ -153,7 +153,10 @@ class PartialSynchronizationWorker(
                 db.podcastSubscriptions()
                     .unsubscribe(origin)
 
-                Log.d("PartialSynchronizationWorker", "Unsubscribed $origin due to remote change.")
+                // same as a local unsubscribe: the podcast is removed, not kept hidden
+                db.podcasts().getSync(origin)?.let { db.podcasts().delete(it) }
+
+                Log.d("PartialSynchronizationWorker", "Unsubscribed and removed $origin due to remote change.")
             }
 
             episodeActionsResult.result.actions.forEach { action ->

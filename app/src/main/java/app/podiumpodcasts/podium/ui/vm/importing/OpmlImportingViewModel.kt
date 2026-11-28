@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import app.podiumpodcasts.podium.api.db.AppDatabase
 import app.podiumpodcasts.podium.api.opml.model.OpmlFile
 import app.podiumpodcasts.podium.manager.PodcastManager
+import app.podiumpodcasts.podium.manager.SubscriptionManager
+import app.podiumpodcasts.podium.manager.AddPodcastResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,11 +72,16 @@ class OpmlImportingViewModel : ViewModel() {
         state.value = State.Unpacking
 
         viewModelScope.launch(Dispatchers.IO) {
+            val subscriptionManager = SubscriptionManager(podcastManager.db)
+
             for(origin in selectedOrigins) {
-                podcastManager.addPodcast(
+                val result = podcastManager.addPodcast(
                     origin = origin,
                     seedColor = null
                 )
+
+                if(result is AddPodcastResult.Created)
+                    subscriptionManager.subscribe(result.podcast.origin)
             }
 
             withContext(Dispatchers.Main) {
