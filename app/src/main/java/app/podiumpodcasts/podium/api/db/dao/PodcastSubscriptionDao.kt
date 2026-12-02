@@ -9,6 +9,28 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PodcastSubscriptionDao {
+    // date = most recent episode; last played = newest history entry (never played sorts as oldest)
+    @Query(
+        """
+        SELECT s.* FROM podcastSubscription AS s
+        JOIN podcast AS p ON p.origin = s.origin
+        WHERE p.title LIKE '%' || :query || '%' OR p.overrideTitle LIKE '%' || :query || '%' OR p.author LIKE '%' || :query || '%'
+        ORDER BY
+            CASE WHEN :byTitle AND :ascending THEN COALESCE(NULLIF(p.overrideTitle, ''), p.title) END COLLATE NOCASE ASC,
+            CASE WHEN :byTitle AND NOT :ascending THEN COALESCE(NULLIF(p.overrideTitle, ''), p.title) END COLLATE NOCASE DESC,
+            CASE WHEN :byLastPlayed AND :ascending THEN (SELECT COALESCE(MAX(h.timestamp), 0) FROM podcastHistory AS h WHERE h.origin = s.origin) END ASC,
+            CASE WHEN :byLastPlayed AND NOT :ascending THEN (SELECT COALESCE(MAX(h.timestamp), 0) FROM podcastHistory AS h WHERE h.origin = s.origin) END DESC,
+            CASE WHEN NOT :byTitle AND NOT :byLastPlayed AND :ascending THEN (SELECT MAX(e.pubDate) FROM podcastEpisode AS e WHERE e.origin = s.origin) END ASC,
+            CASE WHEN NOT :byTitle AND NOT :byLastPlayed AND NOT :ascending THEN (SELECT MAX(e.pubDate) FROM podcastEpisode AS e WHERE e.origin = s.origin) END DESC
+    """
+    )
+    fun search(
+        query: String,
+        byTitle: Boolean,
+        byLastPlayed: Boolean,
+        ascending: Boolean
+    ): PagingSource<Int, PodcastSubscriptionBundle>
+
     @Query("SELECT * FROM podcastSubscription ORDER BY newEpisodes DESC")
     fun allByNewEpisodes(): PagingSource<Int, PodcastSubscriptionBundle>
 

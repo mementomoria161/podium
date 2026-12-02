@@ -74,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -111,6 +112,7 @@ fun MediaPlayerBottomSheet(
     val vm = viewModel<MediaPlayerViewModel>()
 
     val enableArtworkColors = settingsRepository.appearance.enableArtworkColors.collectAsState(true)
+    val autoplay = settingsRepository.behavior.playerAutoplay.collectAsState(true)
 
     var blockSliderUpdate by remember { mutableStateOf(false) }
 
@@ -288,7 +290,7 @@ fun MediaPlayerBottomSheet(
                                     Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = mediaMetadata?.title.toString(),
+                                        text = (mediaMetadata?.title ?: "").toString(),
                                         autoSize = TextAutoSize.StepBased(
                                             minFontSize = 24.sp,
                                             maxFontSize = 36.sp
@@ -301,7 +303,7 @@ fun MediaPlayerBottomSheet(
                                     )
 
                                     Text(
-                                        text = mediaMetadata?.subtitle.toString(),
+                                        text = (mediaMetadata?.subtitle ?: "").toString(),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = Typography.bodyMedium
@@ -470,7 +472,8 @@ fun MediaPlayerBottomSheet(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
 
-                    AnimatedContent(sleepTimerState.value) { sleepTimerState ->
+                    // -1 = until the end of the episode
+                    AnimatedContent(if(vm.sleepTimerEndOfEpisode) -1 else sleepTimerState.value) { sleepTimerState ->
                         Button(
                             modifier = Modifier
                                 .heightIn(size)
@@ -497,6 +500,7 @@ fun MediaPlayerBottomSheet(
                                 Text(
                                     text = when(sleepTimerState) {
                                         null -> stringResource(R.string.common_sleep_timer)
+                                        -1 -> stringResource(R.string.sleep_timer_end_of_episode)
                                         else -> stringResource(
                                             R.string.template_min,
                                             sleepTimerState
@@ -544,6 +548,38 @@ fun MediaPlayerBottomSheet(
                                     style = ButtonDefaults.textStyleFor(size)
                                 )
                             }
+                        }
+                    }
+
+                    Button(
+                        modifier = Modifier
+                            .heightIn(size)
+                            .padding(4.dp),
+                        contentPadding = ButtonDefaults.contentPaddingFor(size),
+                        shapes = ButtonDefaults.shapesFor(size),
+                        colors = when(autoplay.value) {
+                            false -> colors
+                            true -> ButtonDefaults.buttonColors()
+                        },
+                        onClick = {
+                            scope.launch { settingsRepository.behavior.setPlayerAutoplay(!autoplay.value) }
+                        }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_autoplay),
+                                contentDescription = stringResource(R.string.common_autoplay),
+                                modifier = Modifier.size(ButtonDefaults.iconSizeFor(size)),
+                            )
+
+                            Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(size)))
+
+                            Text(
+                                text = stringResource(R.string.common_autoplay),
+                                style = ButtonDefaults.textStyleFor(size)
+                            )
                         }
                     }
 

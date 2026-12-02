@@ -28,7 +28,9 @@ enum class PodcastEpisodesOrderBy(
 ) {
     DATE("e.pubDate"),
     TITLE("e.title"),
-    DURATION("e.duration")
+    DURATION("e.duration"),
+    // library only (podcasts); hidden in the episode sort sheet
+    LAST_PLAYED("p.lastUpdate")
 }
 
 enum class PodcastEpisodesFilter(
@@ -55,6 +57,10 @@ interface PodcastEpisodeDao {
         ]
     )
     fun queryPaged(query: SupportSQLiteQuery): PagingSource<Int, PodcastEpisodeBundle>
+
+    @Transaction
+    @RawQuery
+    suspend fun query(query: SupportSQLiteQuery): List<PodcastEpisodeBundle>
 
     fun buildQuery(
         origin: String,

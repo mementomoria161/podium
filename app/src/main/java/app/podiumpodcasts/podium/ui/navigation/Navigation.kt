@@ -105,8 +105,6 @@ fun Navigation(
                         onClickContinuePlaying = { backStack.add(ContinuePlaying) },
                         onClickNewEpisodes = { backStack.add(NewEpisodes) },
 
-                        onClickDownloads = { backStack.add(Downloads) },
-                        onClickHistory = { backStack.add(History) },
                         onClickList = { backStack.add(List(it)) },
 
                         onClickAddPodcast = { backStack.add(AddPodcast) },

@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Settings
@@ -25,19 +23,16 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +49,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.podiumpodcasts.podium.R
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.LocalContext
+import androidx.paging.compose.itemKey
+import app.podiumpodcasts.podium.api.db.dao.PodcastEpisodesOrderBy
+import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeBundle
+import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeDownloadState
+import app.podiumpodcasts.podium.ui.component.model.podcast.PodcastSearchFilterOrderBar
+import app.podiumpodcasts.podium.ui.dialog.bottomsheet.podcast.LibraryViewBottomSheet
+import app.podiumpodcasts.podium.ui.formatFileSize
+import app.podiumpodcasts.podium.ui.formatPubDate
+import app.podiumpodcasts.podium.ui.vm.home.LibraryView
+import app.podiumpodcasts.podium.ui.vm.home.LibraryViewModel
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.api.db.model.ListItemModelBundle
 import app.podiumpodcasts.podium.api.db.model.SystemLists
@@ -62,9 +70,7 @@ import app.podiumpodcasts.podium.ui.vm.list.ListViewModel
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.Section
 import app.podiumpodcasts.podium.ui.component.layout.SectionCarousel
-import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerBreakpoint
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
-import app.podiumpodcasts.podium.ui.component.media.LocalFloatingMediaPlayerHeight
 import app.podiumpodcasts.podium.ui.component.model.PodcastCard
 import app.podiumpodcasts.podium.ui.component.model.SubscriptionCard
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeListItem
@@ -85,8 +91,6 @@ fun HomeRoute(
 
     onClickContinuePlaying: () -> Unit,
     onClickNewEpisodes: () -> Unit,
-    onClickDownloads: () -> Unit,
-    onClickHistory: () -> Unit,
     onClickList: (listId: Int) -> Unit,
 
     onClickAddPodcast: () -> Unit,
@@ -108,6 +112,7 @@ fun HomeRoute(
     val newEpisodesVm = viewModel { NewEpisodesViewModel(db) }
     val favoritesVm = viewModel(key = "HOME_FAVORITES") { ListViewModel(db, SystemLists.FAVORITES.id) }
     val hearLaterVm = viewModel(key = "HOME_HEAR_LATER") { ListViewModel(db, SystemLists.HEAR_LATER.id) }
+    val libraryVm = viewModel { LibraryViewModel(db, settingsRepository) }
 
     val disableApplePodcastsApi = settingsRepository.privacy.disableApplePodcastsApi
         .collectAsState(false)
@@ -117,6 +122,11 @@ fun HomeRoute(
     val newEpisodesPager = newEpisodesVm.newEpisodes.collectAsLazyPagingItems()
     val favoritesPager = favoritesVm.items.collectAsLazyPagingItems()
     val hearLaterPager = hearLaterVm.items.collectAsLazyPagingItems()
+
+    val librarySubscriptions = libraryVm.subscriptions.collectAsLazyPagingItems()
+    val libraryFavorites = libraryVm.favorites.collectAsLazyPagingItems()
+    val libraryHistory = libraryVm.history.collectAsLazyPagingItems()
+    val libraryDownloads = libraryVm.downloads.collectAsLazyPagingItems()
 
     val loaded = remember { mutableStateOf(false) }
     LaunchedEffect(
@@ -136,40 +146,9 @@ fun HomeRoute(
 
     val listState = rememberLazyListState()
 
-    val expandedFab by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-
     BoxWithConstraints {
         Scaffold(
-            floatingActionButton = {
-                MediumExtendedFloatingActionButton(
-                    modifier = Modifier.padding(
-                        bottom = if(maxWidth <= FloatingMediaPlayerBreakpoint)
-                            LocalFloatingMediaPlayerHeight.current
-                        else
-                            0.dp
-                    ),
-                    expanded = expandedFab,
-                    // Discover is unavailable without the Apple Podcasts API, so fall back to adding by URL
-                    text = {
-                        Text(
-                            stringResource(
-                                if(disableApplePodcastsApi.value) R.string.common_action_add
-                                else R.string.route_discover
-                            )
-                        )
-                    },
-                    icon = {
-                        Icon(
-                            if(disableApplePodcastsApi.value) Icons.Rounded.Add else Icons.Rounded.Explore,
-                            contentDescription = null,
-                            modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
-                        )
-                    },
-                    onClick = {
-                        if(disableApplePodcastsApi.value) onClickAddPodcast() else onClickDiscover()
-                    }
-                )
-            }
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ) { inset ->
             Box(
                 Modifier.fillMaxSize()
@@ -244,9 +223,15 @@ fun HomeRoute(
                                         style = Typography.headlineSmall
                                     )
 
-                                    HeaderButton(Icons.Rounded.History, stringResource(R.string.route_history), onClickHistory)
-                                    HeaderButton(Icons.Rounded.Download, stringResource(R.string.route_downloads), onClickDownloads)
-                                    HeaderButton(Icons.Rounded.Settings, stringResource(R.string.route_settings), onSettings)
+                                    // no extra spacing: the buttons' touch-target padding is gap enough
+                                    Row {
+                                        // Discover is unavailable without the Apple Podcasts API, so fall back to adding by URL
+                                        if(disableApplePodcastsApi.value)
+                                            HeaderButton(Icons.Rounded.Add, stringResource(R.string.common_action_add), onClickAddPodcast)
+                                        else
+                                            HeaderButton(Icons.Rounded.Explore, stringResource(R.string.route_discover), onClickDiscover)
+                                        HeaderButton(Icons.Rounded.Settings, stringResource(R.string.route_settings), onSettings)
+                                    }
                                 }
                             }
 
@@ -265,7 +250,7 @@ fun HomeRoute(
                                     },
                                     onClickExpand = { onClickContinuePlaying() }
                                 ) {
-                                    val backgroundColor = MaterialTheme.colorScheme.background
+                                    val backgroundColor = MaterialTheme.colorScheme.surfaceContainer
 
                                     val count = continuePlayingPager.itemCount.coerceAtMost(2)
 
@@ -325,7 +310,7 @@ fun HomeRoute(
                                     },
                                     onClickExpand = { onClickNewEpisodes() }
                                 ) {
-                                    val backgroundColor = MaterialTheme.colorScheme.background
+                                    val backgroundColor = MaterialTheme.colorScheme.surfaceContainer
 
                                     val count = newEpisodesPager.itemCount.coerceAtMost(2)
 
@@ -370,19 +355,6 @@ fun HomeRoute(
                                 }
                             }
 
-                            if(favoritesPager.itemCount > 0) item(
-                                key = "FAVORITES"
-                            ) {
-                                ListCarousel(
-                                    modifier = Modifier.animateItem(),
-                                    title = stringResource(R.string.system_lists_favorites_label),
-                                    pager = favoritesPager,
-                                    onClickExpand = { onClickList(SystemLists.FAVORITES.id) },
-                                    onClickPodcast = onClickPodcast,
-                                    onClickEpisode = onClickEpisode
-                                )
-                            }
-
                             if(hearLaterPager.itemCount > 0) item(
                                 key = "HEAR_LATER"
                             ) {
@@ -396,43 +368,135 @@ fun HomeRoute(
                                 )
                             }
 
-                            if(subscriptionsPager.itemCount > 0) item(
-                                key = "ALL_PODCASTS"
+                            item(
+                                key = "LIBRARY_BAR"
                             ) {
-                                Section(
-                                    modifier = Modifier.animateItem(),
-                                    title = stringResource(R.string.route_all_podcasts),
-                                    onClickExpand = null
+                                PodcastSearchFilterOrderBar(
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    state = libraryVm.state,
+                                    orderByOptions = listOfNotNull(
+                                        PodcastEpisodesOrderBy.DATE,
+                                        PodcastEpisodesOrderBy.TITLE,
+                                        PodcastEpisodesOrderBy.LAST_PLAYED.takeIf { libraryVm.view.value == LibraryView.ALL }
+                                    ),
+                                    filterActive = libraryVm.view.value != LibraryView.ALL,
+                                    filterSheet = { onDismiss ->
+                                        LibraryViewBottomSheet(view = libraryVm.view, onDismiss = onDismiss)
+                                    }
+                                )
+                            }
+
+                            when(libraryVm.view.value) {
+                                LibraryView.ALL -> item(
+                                    key = "LIBRARY_ALL"
                                 ) {
-                                    BoxWithConstraints(
-                                        Modifier.padding(start = 8.dp, end = 8.dp)
-                                    ) {
-                                        // card is 96dp + 2 * 8dp padding
-                                        val columns = (maxWidth / 112.dp).toInt().coerceAtLeast(1)
+                                    LibraryGrid(Modifier.animateItem(), librarySubscriptions.itemCount) { index ->
+                                        librarySubscriptions[index]?.let { bundle ->
+                                            SubscriptionCard(
+                                                bundle = bundle,
+                                                onClick = { onClickPodcast(bundle.podcast.origin) }
+                                            )
+                                        }
+                                    }
+                                }
 
-                                        Column {
-                                            (0 until subscriptionsPager.itemCount).chunked(columns).forEach { row ->
-                                                Row {
-                                                    row.forEach { index ->
-                                                        Box(Modifier.weight(1f)) {
-                                                            subscriptionsPager[index]?.let { bundle ->
-                                                                SubscriptionCard(
-                                                                    bundle = bundle,
-                                                                    onClick = {
-                                                                        onClickPodcast(bundle.podcast.origin)
-                                                                    }
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-
-                                                    repeat(columns - row.size) {
-                                                        Spacer(Modifier.weight(1f))
-                                                    }
-                                                }
+                                LibraryView.FAVORITES -> item(
+                                    key = "LIBRARY_FAVORITES"
+                                ) {
+                                    LibraryGrid(Modifier.animateItem(), libraryFavorites.itemCount) { index ->
+                                        libraryFavorites[index]?.let { item ->
+                                            // lists can hold episodes and podcasts
+                                            item.episode?.let { episode ->
+                                                PodcastCard(
+                                                    imageUrl = episode.imageUrl,
+                                                    title = episode.title,
+                                                    subtitle = episode.podcastTitle,
+                                                    onClick = { onClickEpisode(episode) }
+                                                )
+                                            } ?: item.podcast?.let { podcast ->
+                                                PodcastCard(
+                                                    podcast = podcast,
+                                                    onClick = { onClickPodcast(podcast.origin) }
+                                                )
                                             }
                                         }
                                     }
+                                }
+
+                                LibraryView.HISTORY -> items(
+                                    count = libraryHistory.itemCount,
+                                    key = libraryHistory.itemKey { "LIBRARY_HISTORY:${it.history.id}" }
+                                ) {
+                                    val element = libraryHistory[it] ?: return@items
+
+                                    PodcastEpisodeListItem(
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 16.dp)
+                                            .padding(bottom = ListItemDefaults.SegmentedGap),
+                                        bundle = PodcastEpisodeBundle(
+                                            episode = element.episode,
+                                            playState = element.playState,
+                                            download = element.download
+                                        ),
+                                        overlineText = formatPubDate(
+                                            LocalContext.current,
+                                            element.history.timestamp / 1000L
+                                        ),
+                                        descriptionText = element.episode.podcastTitle,
+                                        index = it,
+                                        count = libraryHistory.itemCount,
+                                        colors = ListItemDefaults.segmentedColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                        ),
+                                        onClick = { onClickEpisode(element.episode) }
+                                    )
+                                }
+
+                                LibraryView.DOWNLOADS -> items(
+                                    count = libraryDownloads.itemCount,
+                                    key = libraryDownloads.itemKey { "LIBRARY_DOWNLOADS:${it.episode.id}" }
+                                ) {
+                                    val bundle = libraryDownloads[it] ?: return@items
+
+                                    PodcastEpisodeListItem(
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 16.dp)
+                                            .padding(bottom = ListItemDefaults.SegmentedGap),
+                                        bundle = PodcastEpisodeBundle(
+                                            episode = bundle.episode,
+                                            playState = bundle.playState,
+                                            download = bundle.download
+                                        ),
+                                        descriptionText = bundle.episode.podcastTitle,
+                                        trailingContent = {
+                                            if(bundle.download.state != PodcastEpisodeDownloadState.NOT_DOWNLOADED.value) Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                                contentColor = MaterialTheme.colorScheme.onSecondary
+                                            ) {
+                                                Text(
+                                                    modifier = Modifier.padding(8.dp),
+                                                    text = formatFileSize(
+                                                        when(bundle.download.state) {
+                                                            PodcastEpisodeDownloadState.DOWNLOADING.value -> bundle.download.progress
+                                                            else -> bundle.download.size
+                                                        }
+                                                    ),
+                                                    style = Typography.bodyMedium
+                                                )
+                                            }
+                                        },
+                                        index = it,
+                                        count = libraryDownloads.itemCount,
+                                        colors = ListItemDefaults.segmentedColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                        ),
+                                        onClick = { onClickEpisode(bundle.episode) }
+                                    )
                                 }
                             }
 
@@ -457,12 +521,40 @@ private fun HeaderButton(
     FilledIconButton(
         shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
         onClick = onClick
     ) {
         Icon(icon, contentDescription = contentDescription)
+    }
+}
+
+@Composable
+private fun LibraryGrid(
+    modifier: Modifier,
+    count: Int,
+    content: @Composable (index: Int) -> Unit
+) {
+    BoxWithConstraints(
+        modifier.padding(start = 8.dp, end = 8.dp)
+    ) {
+        // card is 96dp + 2 * 8dp padding
+        val columns = (maxWidth / 112.dp).toInt().coerceAtLeast(1)
+
+        Column {
+            (0 until count).chunked(columns).forEach { row ->
+                Row {
+                    row.forEach { index ->
+                        Box(Modifier.weight(1f)) { content(index) }
+                    }
+
+                    repeat(columns - row.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     }
 }
 

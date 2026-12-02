@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
+import app.podiumpodcasts.podium.SettingsRepository
 import app.podiumpodcasts.podium.api.db.AppDatabase
 import app.podiumpodcasts.podium.api.db.dao.PodcastEpisodesFilter
 import app.podiumpodcasts.podium.api.db.dao.PodcastEpisodesOrder
@@ -32,6 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
@@ -45,7 +49,8 @@ private data class QueryBundle(
 
 class PodcastDetailViewModel(
     val db: AppDatabase,
-    val podcast: PodcastModel
+    val podcast: PodcastModel,
+    val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     val subscriptionManager = SubscriptionManager(
@@ -53,6 +58,34 @@ class PodcastDetailViewModel(
     )
 
     val searchFilterOrderBarState = PodcastSearchFilterOrderBarState()
+
+    init {
+        val behavior = settingsRepository.behavior
+        val state = searchFilterOrderBarState
+
+        // filter and sorting are shared app-wide; read synchronously so the list doesn't flash the default order
+        runBlocking {
+            state.orderBy.value = behavior.episodeListOrderBy.first()
+            state.order.value = behavior.episodeListOrder.first()
+            state.filter.addAll(behavior.episodeListFilter.first())
+            state.negativeFilter.addAll(behavior.episodeListFilterNot.first())
+        }
+
+        viewModelScope.launch {
+            snapshotFlow {
+                QueryBundle(
+                    search = "",
+                    orderBy = state.orderBy.value,
+                    order = state.order.value,
+                    filter = state.filter.toSet(),
+                    filterNot = state.negativeFilter.toSet()
+                )
+            }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { behavior.setEpisodeList(it.orderBy, it.order, it.filter, it.filterNot) }
+        }
+    }
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val episodePager =

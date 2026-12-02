@@ -5,12 +5,28 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import app.podiumpodcasts.podium.api.db.model.PodcastHistoryBundle
 import app.podiumpodcasts.podium.api.db.model.PodcastHistoryModel
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PodcastHistoryDao {
+
+    @Transaction
+    @Query(
+        """
+        SELECT h.* FROM podcastHistory AS h
+        JOIN podcastEpisode AS e ON e.id = h.episodeId
+        WHERE e.title LIKE '%' || :query || '%' OR e.podcastTitle LIKE '%' || :query || '%'
+        ORDER BY
+            CASE WHEN :byTitle AND :ascending THEN e.title END COLLATE NOCASE ASC,
+            CASE WHEN :byTitle AND NOT :ascending THEN e.title END COLLATE NOCASE DESC,
+            CASE WHEN NOT :byTitle AND :ascending THEN h.timestamp END ASC,
+            CASE WHEN NOT :byTitle AND NOT :ascending THEN h.timestamp END DESC
+    """
+    )
+    fun search(query: String, byTitle: Boolean, ascending: Boolean): PagingSource<Int, PodcastHistoryBundle>
 
     @Query("SELECT * FROM podcastHistory ORDER BY timestamp DESC")
     fun all(): PagingSource<Int, PodcastHistoryBundle>

@@ -11,6 +11,10 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.podiumpodcasts.podium.api.db.dao.PodcastEpisodesFilter
+import app.podiumpodcasts.podium.api.db.dao.PodcastEpisodesOrder
+import app.podiumpodcasts.podium.api.db.dao.PodcastEpisodesOrderBy
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,6 +29,21 @@ object SettingsKeys {
 
     val BEHAVIOR_PLAYER_PLAYBACK_SPEED =
         floatPreferencesKey("behavior_player_playback_speed")
+    val BEHAVIOR_LIBRARY_VIEW = stringPreferencesKey("behavior_library_view")
+    val BEHAVIOR_LIBRARY_ORDER_BY = stringPreferencesKey("behavior_library_order_by")
+    val BEHAVIOR_LIBRARY_ORDER = stringPreferencesKey("behavior_library_order")
+    val BEHAVIOR_PLAYER_AUTOPLAY = booleanPreferencesKey("behavior_player_autoplay")
+    val BEHAVIOR_SLEEP_TIMER_MINUTES = intPreferencesKey("behavior_sleep_timer_minutes")
+    val BEHAVIOR_SLEEP_TIMER_END_OF_EPISODE =
+        booleanPreferencesKey("behavior_sleep_timer_end_of_episode")
+    val BEHAVIOR_AUTO_SLEEP_TIMER = booleanPreferencesKey("behavior_auto_sleep_timer")
+    val BEHAVIOR_AUTO_SLEEP_TIMER_START = intPreferencesKey("behavior_auto_sleep_timer_start")
+    val BEHAVIOR_AUTO_SLEEP_TIMER_END = intPreferencesKey("behavior_auto_sleep_timer_end")
+    val BEHAVIOR_EPISODE_LIST_ORDER_BY =stringPreferencesKey("behavior_episode_list_order_by")
+    val BEHAVIOR_EPISODE_LIST_ORDER = stringPreferencesKey("behavior_episode_list_order")
+    val BEHAVIOR_EPISODE_LIST_FILTER = stringSetPreferencesKey("behavior_episode_list_filter")
+    val BEHAVIOR_EPISODE_LIST_FILTER_NOT =
+        stringSetPreferencesKey("behavior_episode_list_filter_not")
     val BEHAVIOR_DISCOVER_COUNTRY_CODE =
         stringPreferencesKey("behavior_discover_country_code")
     val BEHAVIOR_PLAYER_SEEK_BACK_INCREMENT =
@@ -126,6 +145,95 @@ class SettingsRepository(val context: Context) {
 
         suspend fun setPlayerPlaybackSpeed(speed: Float) = dataStore.edit { preferences ->
             preferences[SettingsKeys.BEHAVIOR_PLAYER_PLAYBACK_SPEED] = speed
+        }
+
+        // home library: raw enum names, parsed by LibraryViewModel
+        val libraryView: Flow<String?> = dataStore.data.map { it[SettingsKeys.BEHAVIOR_LIBRARY_VIEW] }
+        val libraryOrderBy: Flow<String?> = dataStore.data.map { it[SettingsKeys.BEHAVIOR_LIBRARY_ORDER_BY] }
+        val libraryOrder: Flow<String?> = dataStore.data.map { it[SettingsKeys.BEHAVIOR_LIBRARY_ORDER] }
+
+        suspend fun setLibrary(view: String, orderBy: String, order: String) =
+            dataStore.edit { preferences ->
+                preferences[SettingsKeys.BEHAVIOR_LIBRARY_VIEW] = view
+                preferences[SettingsKeys.BEHAVIOR_LIBRARY_ORDER_BY] = orderBy
+                preferences[SettingsKeys.BEHAVIOR_LIBRARY_ORDER] = order
+            }
+
+        val playerAutoplay: Flow<Boolean> = dataStore.data.map { preferences ->
+            preferences[SettingsKeys.BEHAVIOR_PLAYER_AUTOPLAY] ?: true
+        }
+
+        suspend fun setPlayerAutoplay(enable: Boolean) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.BEHAVIOR_PLAYER_AUTOPLAY] = enable
+        }
+
+        // default sleep timer, also used by the automatic sleep timer
+        val sleepTimerMinutes: Flow<Int> = dataStore.data.map {
+            it[SettingsKeys.BEHAVIOR_SLEEP_TIMER_MINUTES] ?: 30
+        }
+        val sleepTimerEndOfEpisode: Flow<Boolean> = dataStore.data.map {
+            it[SettingsKeys.BEHAVIOR_SLEEP_TIMER_END_OF_EPISODE] ?: false
+        }
+
+        suspend fun setSleepTimer(minutes: Int, endOfEpisode: Boolean) = dataStore.edit {
+            it[SettingsKeys.BEHAVIOR_SLEEP_TIMER_MINUTES] = minutes
+            it[SettingsKeys.BEHAVIOR_SLEEP_TIMER_END_OF_EPISODE] = endOfEpisode
+        }
+
+        val autoSleepTimer: Flow<Boolean> = dataStore.data.map {
+            it[SettingsKeys.BEHAVIOR_AUTO_SLEEP_TIMER] ?: false
+        }
+
+        suspend fun setAutoSleepTimer(enable: Boolean) = dataStore.edit {
+            it[SettingsKeys.BEHAVIOR_AUTO_SLEEP_TIMER] = enable
+        }
+
+        // minutes of the day
+        val autoSleepTimerStart: Flow<Int> = dataStore.data.map {
+            it[SettingsKeys.BEHAVIOR_AUTO_SLEEP_TIMER_START] ?: (22 * 60)
+        }
+        val autoSleepTimerEnd: Flow<Int> = dataStore.data.map {
+            it[SettingsKeys.BEHAVIOR_AUTO_SLEEP_TIMER_END] ?: (6 * 60)
+        }
+
+        suspend fun setAutoSleepTimerStart(minuteOfDay: Int) = dataStore.edit {
+            it[SettingsKeys.BEHAVIOR_AUTO_SLEEP_TIMER_START] = minuteOfDay
+        }
+
+        suspend fun setAutoSleepTimerEnd(minuteOfDay: Int) = dataStore.edit {
+            it[SettingsKeys.BEHAVIOR_AUTO_SLEEP_TIMER_END] = minuteOfDay
+        }
+
+        val episodeListOrderBy: Flow<PodcastEpisodesOrderBy> =dataStore.data.map { preferences ->
+            PodcastEpisodesOrderBy.entries.find { it.name == preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_ORDER_BY] }
+                ?: PodcastEpisodesOrderBy.DATE
+        }
+
+        val episodeListOrder: Flow<PodcastEpisodesOrder> = dataStore.data.map { preferences ->
+            PodcastEpisodesOrder.entries.find { it.name == preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_ORDER] }
+                ?: PodcastEpisodesOrder.DESCENDING
+        }
+
+        val episodeListFilter: Flow<Set<PodcastEpisodesFilter>> = dataStore.data.map { preferences ->
+            val names = preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_FILTER] ?: emptySet()
+            PodcastEpisodesFilter.entries.filter { it.name in names }.toSet()
+        }
+
+        val episodeListFilterNot: Flow<Set<PodcastEpisodesFilter>> = dataStore.data.map { preferences ->
+            val names = preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_FILTER_NOT] ?: emptySet()
+            PodcastEpisodesFilter.entries.filter { it.name in names }.toSet()
+        }
+
+        suspend fun setEpisodeList(
+            orderBy: PodcastEpisodesOrderBy,
+            order: PodcastEpisodesOrder,
+            filter: Set<PodcastEpisodesFilter>,
+            filterNot: Set<PodcastEpisodesFilter>
+        ) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_ORDER_BY] = orderBy.name
+            preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_ORDER] = order.name
+            preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_FILTER] = filter.map { it.name }.toSet()
+            preferences[SettingsKeys.BEHAVIOR_EPISODE_LIST_FILTER_NOT] = filterNot.map { it.name }.toSet()
         }
 
         fun getDiscoverCountryCode(default: String): Flow<String> {

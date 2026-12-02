@@ -45,6 +45,13 @@ const val COMMAND_SET_SEEK_BACK_INCREMENT =
 const val COMMAND_SET_SEEK_FORWARD_INCREMENT =
     "app.podiumpodcasts.podium.COMMAND_SET_SEEK_FORWARD_INCREMENT"
 
+/** Window may wrap past midnight (e.g. 22:00–06:00); all values are minutes of the day. */
+fun isInSleepTimerWindow(minuteOfDay: Int, start: Int, end: Int): Boolean = when {
+    start == end -> true
+    start < end -> minuteOfDay in start until end
+    else -> minuteOfDay >= start || minuteOfDay < end
+}
+
 class PlaybackService : MediaLibraryService() {
 
     val db by lazy {
@@ -76,6 +83,8 @@ class PlaybackService : MediaLibraryService() {
 
     private var sleepTimerHandler: Handler = Handler(Looper.getMainLooper())
     var sleepTimerTrigger: Long? = null
+    var sleepTimerEndOfEpisode = false
+        private set
     private var sleepTimerRunnable = Runnable {
         sleepTimerTrigger = null
         mediaSession?.player?.pause()
@@ -130,6 +139,56 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         registerPlayStateListener()
+
+        // restore the last played episode so play (app, notification, headset) works after the service was killed
+        scope.launch {
+            val last = loadLastPlayed() ?: return@launch
+            withContext(Dispatchers.Main) {
+                val player = mediaSession?.player ?: return@withContext
+                if(player.mediaItemCount == 0) player.setMediaItem(last.first, last.second)
+            }
+        }
+    }
+
+    suspend fun loadLastPlayed(): Pair<MediaItem, Long>? {
+        val last = db.podcastHistory().getLast().first() ?: return null
+        return last.episode.createMediaItem(this, last.playState) to last.playState.state * 1000L
+    }
+
+    private fun playNextEpisode(origin: String, episodeId: String) {
+        scope.launch {
+            val behavior = settingsRepository.behavior
+            if(!behavior.playerAutoplay.first()) return@launch
+
+            val episodes = db.podcastEpisodes().query(
+                db.podcastEpisodes().buildQuery(
+                    origin = origin,
+                    searchQuery = null,
+                    orderBy = behavior.episodeListOrderBy.first(),
+                    order = behavior.episodeListOrder.first(),
+                    filter = emptySet(),
+                    filterNot = emptySet()
+                )
+            )
+
+            // next unplayed episode after the finished one, in the order the episode list is sorted
+            val next = episodes
+                .drop(episodes.indexOfFirst { it.episode.id == episodeId } + 1)
+                .firstOrNull { it.playState?.played != true } ?: return@launch
+
+            if(next.episode.new) db.podcastEpisodes().unnewAndUpdateNewEpisodesCount(
+                origin = origin,
+                episodeId = next.episode.id
+            )
+
+            withContext(Dispatchers.Main) {
+                val player = mediaSession?.player ?: return@withContext
+                if(player.playbackState != Player.STATE_ENDED) return@withContext
+                player.setMediaItem(next.createMediaItem(this@PlaybackService))
+                player.prepare()
+                player.play()
+            }
+        }
     }
 
     fun buildMediaButtons(
@@ -262,6 +321,12 @@ class PlaybackService : MediaLibraryService() {
     private fun registerPlayStateListener() {
         mediaSession?.player?.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // queued episode started on its own: the previous episode ended
+                if(sleepTimerEndOfEpisode && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    sleepTimerEndOfEpisode = false
+                    mediaSession?.player?.pause()
+                }
+
                 mediaItem?.getResumeAt()?.let { resumeAt ->
                     mediaSession?.player?.seekTo(resumeAt)
                 }
@@ -302,6 +367,16 @@ class PlaybackService : MediaLibraryService() {
                     }
 
                     syncIfEnabled()
+
+                    // end-of-episode sleep timer: playback already stopped, just skip autoplay
+                    if(sleepTimerEndOfEpisode) {
+                        sleepTimerEndOfEpisode = false
+                        return super.onPlaybackStateChanged(playbackState)
+                    }
+
+                    getOrigin()?.let { origin ->
+                        getEpisodeId()?.let { episodeId -> playNextEpisode(origin, episodeId) }
+                    }
                 }
 
                 super.onPlaybackStateChanged(playbackState)
@@ -313,6 +388,7 @@ class PlaybackService : MediaLibraryService() {
                 if(isPlaying) {
                     enqueueUpdatePlayState()
                     enqueueSkipEnding()
+                    startAutoSleepTimerIfDue()
                 } else {
                     updatePlayStateHandler.removeCallbacks(updatePlayStateRunnable)
                     skipEndingHandler.removeCallbacks(skipEndingRunnable)
@@ -381,10 +457,43 @@ class PlaybackService : MediaLibraryService() {
 
     fun stopSleepTimer() {
         sleepTimerTrigger = null
+        sleepTimerEndOfEpisode = false
         sleepTimerRunnable.let { sleepTimerHandler.removeCallbacks(it) }
     }
 
+    fun startSleepTimerEndOfEpisode() {
+        stopSleepTimer()
+        sleepTimerEndOfEpisode = true
+    }
+
+    private fun startAutoSleepTimerIfDue() {
+        if(sleepTimerTrigger != null || sleepTimerEndOfEpisode) return
+
+        scope.launch {
+            val behavior = settingsRepository.behavior
+            if(!behavior.autoSleepTimer.first()) return@launch
+
+            val now = java.time.LocalTime.now()
+            if(!isInSleepTimerWindow(
+                    now.hour * 60 + now.minute,
+                    behavior.autoSleepTimerStart.first(),
+                    behavior.autoSleepTimerEnd.first()
+                )
+            ) return@launch
+
+            val endOfEpisode = behavior.sleepTimerEndOfEpisode.first()
+            val minutes = behavior.sleepTimerMinutes.first()
+
+            withContext(Dispatchers.Main) {
+                if(sleepTimerTrigger != null || sleepTimerEndOfEpisode) return@withContext
+                if(endOfEpisode) startSleepTimerEndOfEpisode()
+                else startSleepTimer(System.currentTimeMillis() + minutes * 60_000L)
+            }
+        }
+    }
+
     fun startSleepTimer(trigger: Long) {
+        sleepTimerEndOfEpisode = false
         sleepTimerTrigger = trigger
 
         val delay = trigger - System.currentTimeMillis()

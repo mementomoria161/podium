@@ -68,7 +68,11 @@ class PodcastSearchFilterOrderBarState {
 @Composable
 fun PodcastSearchFilterOrderBar(
     modifier: Modifier = Modifier,
-    state: PodcastSearchFilterOrderBarState
+    state: PodcastSearchFilterOrderBarState,
+    orderByOptions: List<PodcastEpisodesOrderBy> = PodcastEpisodesOrderBy.entries - PodcastEpisodesOrderBy.LAST_PLAYED,
+    // replaces the episode filter, e.g. for the home library view switch
+    filterActive: Boolean = state.filter.isNotEmpty() || state.negativeFilter.isNotEmpty(),
+    filterSheet: (@Composable (onDismiss: () -> Unit) -> Unit)? = null
 ) {
     val showFilterBottomSheet = remember { mutableStateOf(false) }
     val showOrderBottomSheet = remember { mutableStateOf(false) }
@@ -135,7 +139,7 @@ fun PodcastSearchFilterOrderBar(
 
             Row {
                 FilledIconToggleButton(
-                    checked = state.filter.isNotEmpty() || state.negativeFilter.isNotEmpty(),
+                    checked = filterActive,
                     onCheckedChange = {
                         showFilterBottomSheet.value = true
                     }
@@ -155,15 +159,14 @@ fun PodcastSearchFilterOrderBar(
         }
     }
 
-    if(showFilterBottomSheet.value) PodcastFilterBottomSheet(
-        state = state,
-        onDismiss = {
-            showFilterBottomSheet.value = false
-        }
-    )
+    if(showFilterBottomSheet.value) {
+        val onDismiss = { showFilterBottomSheet.value = false }
+        filterSheet?.invoke(onDismiss) ?: PodcastFilterBottomSheet(state = state, onDismiss = onDismiss)
+    }
 
     if(showOrderBottomSheet.value) PodcastOrderBottomSheet(
         state = state,
+        orderByOptions = orderByOptions,
         onDismiss = {
             showOrderBottomSheet.value = false
         }

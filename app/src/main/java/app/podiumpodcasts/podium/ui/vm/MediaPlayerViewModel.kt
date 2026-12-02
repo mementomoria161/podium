@@ -51,6 +51,9 @@ class MediaPlayerViewModel : ViewModel() {
 
     var isPlayerVisible by mutableStateOf(false)
 
+    // true when an episode is loaded but not prepared yet (e.g. last played episode restored)
+    var hasMediaItem by mutableStateOf(false)
+
     var isPlaying by mutableStateOf(false)
     var isLoading by mutableStateOf(false)
     var playbackState by mutableIntStateOf(1)
@@ -66,6 +69,7 @@ class MediaPlayerViewModel : ViewModel() {
 
     // unix millis when sleep timer should trigger
     var sleepTimerTrigger by mutableStateOf<Long?>(null)
+    var sleepTimerEndOfEpisode by mutableStateOf(false)
 
     var metadataOrigin by mutableStateOf<String?>(null)
     var metadataEpisodeId by mutableStateOf<String?>(null)
@@ -157,10 +161,11 @@ class MediaPlayerViewModel : ViewModel() {
         mediaController?.setPlaybackSpeed(speed)
     }
 
-    fun setSleepTimer(sleepTimer: Long?): Boolean {
+    fun setSleepTimer(sleepTimer: Long?, endOfEpisode: Boolean = false): Boolean {
         val result = mediaController?.sendCustomCommand(
             SessionCommand(COMMAND_SLEEP_TIMER_SET, Bundle().apply {
                 putLong("trigger", sleepTimer ?: 0L)
+                putBoolean("endOfEpisode", endOfEpisode)
             }),
             Bundle()
         )?.get()
@@ -177,6 +182,7 @@ class MediaPlayerViewModel : ViewModel() {
 
         this.sleepTimerTrigger = result?.extras?.getLong("trigger", 0L)
             .takeIf { it != 0L }
+        this.sleepTimerEndOfEpisode = result?.extras?.getBoolean("endOfEpisode") == true
     }
 
     fun updateSeekBackIncrement(
@@ -279,6 +285,7 @@ class MediaPlayerViewModel : ViewModel() {
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            this@MediaPlayerViewModel.hasMediaItem = player.currentMediaItem != null
             this@MediaPlayerViewModel.currentDuration = player.duration.coerceAtLeast(1L)
             this@MediaPlayerViewModel.currentPosition = player.currentPosition
             this@MediaPlayerViewModel.lastProgressUpdate = System.currentTimeMillis()
@@ -334,6 +341,7 @@ class MediaPlayerViewModel : ViewModel() {
         this@MediaPlayerViewModel.mediaController = mediaController
 
         this@MediaPlayerViewModel.isPlaying = mediaController.isPlaying
+        this@MediaPlayerViewModel.hasMediaItem = mediaController.currentMediaItem != null
 
         this@MediaPlayerViewModel.currentDuration = mediaController.duration.coerceAtLeast(1L)
         this@MediaPlayerViewModel.currentPosition = mediaController.currentPosition

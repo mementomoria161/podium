@@ -66,8 +66,16 @@
     <string name="common_saved">Saved</string>
     <string name="common_search">Search</string>
     <string name="common_size">Size</string>
+    <string name="common_autoplay">Autoplay</string>
     <string name="common_sleep_timer">Sleep Timer</string>
     <string name="common_sleep_timer_off">off</string>
+    <string name="sleep_timer_duration">Duration</string>
+    <string name="sleep_timer_end_of_episode">End of episode</string>
+    <string name="route_settings_sleep_timer">Sleep timer</string>
+    <string name="route_settings_auto_sleep_timer">Automatic sleep timer</string>
+    <string name="route_settings_auto_sleep_timer_description">Starts the sleep timer when playback starts within the time window</string>
+    <string name="route_settings_auto_sleep_timer_start">From</string>
+    <string name="route_settings_auto_sleep_timer_end">Until</string>
     <string name="common_source">Source</string>
     <string name="common_state">State</string>
     <string name="common_state_played">Played</string>
@@ -111,6 +119,7 @@
     <string name="orderby_date">Date</string>
     <string name="orderby_duration">Duration</string>
     <string name="orderby_title">Title</string>
+    <string name="orderby_last_played">Last played</string>
 
     <string name="route_add_podcast">Add podcast</string>
     <string name="route_all_podcasts">All podcasts</string>

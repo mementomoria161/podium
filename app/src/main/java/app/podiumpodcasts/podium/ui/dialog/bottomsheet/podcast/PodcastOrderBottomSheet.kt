@@ -10,16 +10,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -48,7 +51,7 @@ private enum class OrderByItems(
         orderBy = PodcastEpisodesOrderBy.DATE
     ),
     TITLE(
-        icon = Icons.Rounded.AccessTime,
+        icon = Icons.Rounded.SortByAlpha,
         label = R.string.orderby_title,
         orderBy = PodcastEpisodesOrderBy.TITLE
     ),
@@ -56,6 +59,11 @@ private enum class OrderByItems(
         icon = Icons.Rounded.HourglassBottom,
         label = R.string.orderby_duration,
         orderBy = PodcastEpisodesOrderBy.DURATION
+    ),
+    LAST_PLAYED(
+        icon = Icons.Rounded.History,
+        label = R.string.orderby_last_played,
+        orderBy = PodcastEpisodesOrderBy.LAST_PLAYED
     )
 }
 
@@ -63,8 +71,11 @@ private enum class OrderByItems(
 @Composable
 fun PodcastOrderBottomSheet(
     state: PodcastSearchFilterOrderBarState,
+    orderByOptions: List<PodcastEpisodesOrderBy> = PodcastEpisodesOrderBy.entries - PodcastEpisodesOrderBy.LAST_PLAYED,
     onDismiss: () -> Unit
 ) {
+    val items = OrderByItems.entries.filter { it.orderBy in orderByOptions }
+
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState()
 
@@ -81,23 +92,27 @@ fun PodcastOrderBottomSheet(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
-            items(OrderByItems.entries.size) {
-                val item = OrderByItems.entries[it]
+            items(items.size) {
+                val item = items[it]
 
                 val isChecked = state.orderBy.value == item.orderBy
 
                 SegmentedListItem(
                     checked = isChecked,
                     onCheckedChange = {
-                        state.orderBy.value = when(isChecked) {
-                            true -> PodcastEpisodesOrderBy.DATE
-                            false -> item.orderBy
+                        if(isChecked) {
+                            state.order.value = when(state.order.value) {
+                                PodcastEpisodesOrder.ASCENDING -> PodcastEpisodesOrder.DESCENDING
+                                else -> PodcastEpisodesOrder.ASCENDING
+                            }
+                        } else {
+                            state.orderBy.value = item.orderBy
                         }
                     },
 
                     shapes = ListItemDefaults.segmentedShapes(
                         index = it,
-                        count = OrderByItems.entries.size
+                        count = items.size
                     ),
 
                     leadingContent = {
@@ -113,14 +128,7 @@ fun PodcastOrderBottomSheet(
                             enter = fadeIn() + scaleIn(),
                             exit = fadeOut() + scaleOut()
                         ) {
-                            IconButton(
-                                onClick = {
-                                    state.order.value = when(state.order.value) {
-                                        PodcastEpisodesOrder.ASCENDING -> PodcastEpisodesOrder.DESCENDING
-                                        else -> PodcastEpisodesOrder.ASCENDING
-                                    }
-                                }
-                            ) {
+                            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                                 AnimatedContent(
                                     targetState = state.order.value
                                 ) { order ->

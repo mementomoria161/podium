@@ -93,7 +93,9 @@ class MediaLibrarySessionCallback(
             COMMAND_SLEEP_TIMER_SET -> {
                 val trigger = customCommand.customExtras.getLong("trigger")
 
-                if(trigger != 0L) {
+                if(customCommand.customExtras.getBoolean("endOfEpisode")) {
+                    service.startSleepTimerEndOfEpisode()
+                } else if(trigger != 0L) {
                     service.startSleepTimer(
                         trigger = trigger
                     )
@@ -109,6 +111,7 @@ class MediaLibrarySessionCallback(
             COMMAND_SLEEP_TIMER_GET -> {
                 val extras = Bundle().apply {
                     putLong("trigger", service.sleepTimerTrigger ?: 0L)
+                    putBoolean("endOfEpisode", service.sleepTimerEndOfEpisode)
                 }
 
                 return Futures.immediateFuture(
@@ -289,6 +292,18 @@ class MediaLibrarySessionCallback(
             }
 
             LibraryResult.ofItemList(ImmutableList.copyOf(items), params)
+        }
+    }
+
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        return scope.future(Dispatchers.IO) {
+            val (item, position) = service.loadLastPlayed()
+                ?: throw UnsupportedOperationException("nothing played yet")
+            MediaSession.MediaItemsWithStartPosition(listOf(item), 0, position)
         }
     }
 

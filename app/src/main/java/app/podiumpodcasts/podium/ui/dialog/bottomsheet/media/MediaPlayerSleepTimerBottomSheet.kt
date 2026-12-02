@@ -33,6 +33,11 @@ import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.MediaPlayerViewModel
 
+// sleep timer slider: 5-minute steps up to 90, one step past that means "end of episode"
+const val SLEEP_TIMER_STEP_MINUTES = 5
+const val SLEEP_TIMER_MAX_MINUTES = 90
+const val SLEEP_TIMER_END_OF_EPISODE = SLEEP_TIMER_MAX_MINUTES + SLEEP_TIMER_STEP_MINUTES
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaPlayerSleepTimerBottomSheet(
@@ -40,15 +45,20 @@ fun MediaPlayerSleepTimerBottomSheet(
 ) {
     val vm = viewModel<MediaPlayerViewModel>()
 
-    var isSleepTimerEnabled by remember { mutableStateOf(false) }
-    var sliderSleepTimerState by remember { mutableStateOf<Float?>(null) }
+    // 0 = off, SLEEP_TIMER_END_OF_EPISODE = end of episode, else minutes
+    var sliderValue by remember { mutableStateOf(0f) }
 
     val sleepTimerState = vm.getSleepTimerState()
 
-    LaunchedEffect(sleepTimerState.value) {
-        isSleepTimerEnabled = sleepTimerState.value != null
-        sliderSleepTimerState = sleepTimerState.value?.toFloat()
+    LaunchedEffect(sleepTimerState.value, vm.sleepTimerEndOfEpisode) {
+        sliderValue = when {
+            vm.sleepTimerEndOfEpisode -> SLEEP_TIMER_END_OF_EPISODE.toFloat()
+            else -> sleepTimerState.value?.toFloat() ?: 0f
+        }
     }
+
+    val minutes = sliderValue.toInt()
+    val isEnabled = minutes > 0
 
     ModalBottomSheet(
         sheetState = rememberModalBottomSheetState(),
@@ -59,7 +69,7 @@ fun MediaPlayerSleepTimerBottomSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            AnimatedContent(isSleepTimerEnabled) { isEnabled ->
+            AnimatedContent(isEnabled) { isEnabled ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -76,13 +86,12 @@ fun MediaPlayerSleepTimerBottomSheet(
                     Spacer(Modifier.width(16.dp))
 
                     Text(
-                        text = when(isEnabled) {
-                            true -> stringResource(
-                                R.string.template_min,
-                                (sliderSleepTimerState ?: 5).toInt()
-                            )
+                        text = when {
+                            !isEnabled -> stringResource(R.string.common_sleep_timer_off)
+                            minutes >= SLEEP_TIMER_END_OF_EPISODE ->
+                                stringResource(R.string.sleep_timer_end_of_episode)
 
-                            else -> stringResource(R.string.common_sleep_timer_off)
+                            else -> stringResource(R.string.template_min, minutes)
                         },
                         color = when(isEnabled) {
                             true -> MaterialTheme.colorScheme.primary
@@ -94,23 +103,16 @@ fun MediaPlayerSleepTimerBottomSheet(
             }
 
             Slider(
-                value = sliderSleepTimerState ?: 0f,
-                valueRange = 1f..90f,
-                steps = 17,
-                onValueChange = {
-                    sliderSleepTimerState = when(it) {
-                        1f -> null
-                        else -> it
-                    }
-
-                    isSleepTimerEnabled = sliderSleepTimerState != null
-                },
+                value = sliderValue,
+                valueRange = 0f..SLEEP_TIMER_END_OF_EPISODE.toFloat(),
+                steps = SLEEP_TIMER_END_OF_EPISODE / SLEEP_TIMER_STEP_MINUTES - 1,
+                onValueChange = { sliderValue = it },
                 onValueChangeFinished = {
-                    vm.setSleepTimer(
-                        sliderSleepTimerState?.let { value ->
-                            System.currentTimeMillis() + (value.toInt() * 60L * 1000L)
-                        }
-                    )
+                    when {
+                        minutes <= 0 -> vm.setSleepTimer(null)
+                        minutes >= SLEEP_TIMER_END_OF_EPISODE -> vm.setSleepTimer(null, endOfEpisode = true)
+                        else -> vm.setSleepTimer(System.currentTimeMillis() + minutes * 60_000L)
+                    }
                 }
             )
         }

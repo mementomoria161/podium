@@ -12,6 +12,21 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PodcastEpisodeDownloadDao {
     @Transaction
+    @Query(
+        """
+        SELECT d.* FROM podcastEpisodeDownload AS d
+        JOIN podcastEpisode AS e ON e.id = d.episodeId
+        WHERE e.title LIKE '%' || :query || '%' OR e.podcastTitle LIKE '%' || :query || '%'
+        ORDER BY
+            CASE WHEN :byTitle AND :ascending THEN e.title END COLLATE NOCASE ASC,
+            CASE WHEN :byTitle AND NOT :ascending THEN e.title END COLLATE NOCASE DESC,
+            CASE WHEN NOT :byTitle AND :ascending THEN d.timestamp END ASC,
+            CASE WHEN NOT :byTitle AND NOT :ascending THEN d.timestamp END DESC
+    """
+    )
+    fun search(query: String, byTitle: Boolean, ascending: Boolean): PagingSource<Int, PodcastEpisodeDownloadBundle>
+
+    @Transaction
     @Query("SELECT * FROM podcastEpisodeDownload ORDER BY state ASC, timestamp DESC")
     fun all(): PagingSource<Int, PodcastEpisodeDownloadBundle>
 

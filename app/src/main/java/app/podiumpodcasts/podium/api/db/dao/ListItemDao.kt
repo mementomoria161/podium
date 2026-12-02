@@ -11,6 +11,24 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ListItemDao {
 
+    // date = order added (position grows with each new item)
+    @Transaction
+    @Query(
+        """
+        SELECT li.* FROM listItem AS li
+        LEFT JOIN podcastEpisode AS e ON li.isPodcast = 0 AND e.id = li.contentId
+        LEFT JOIN podcast AS p ON li.isPodcast = 1 AND p.origin = li.contentId
+        WHERE li.listId = :listId
+          AND (COALESCE(e.title, p.title) LIKE '%' || :query || '%' OR e.podcastTitle LIKE '%' || :query || '%')
+        ORDER BY
+            CASE WHEN :byTitle AND :ascending THEN COALESCE(e.title, p.title) END COLLATE NOCASE ASC,
+            CASE WHEN :byTitle AND NOT :ascending THEN COALESCE(e.title, p.title) END COLLATE NOCASE DESC,
+            CASE WHEN NOT :byTitle AND :ascending THEN li.position END ASC,
+            CASE WHEN NOT :byTitle AND NOT :ascending THEN li.position END DESC
+    """
+    )
+    fun search(listId: Int, query: String, byTitle: Boolean, ascending: Boolean): PagingSource<Int, ListItemModelBundle>
+
     @Query("SELECT * FROM listItem WHERE listId = :listId ORDER BY position ASC")
     fun all(listId: Int): PagingSource<Int, ListItemModelBundle>
 
